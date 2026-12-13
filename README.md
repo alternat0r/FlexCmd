@@ -23,6 +23,7 @@
 - Each pane has its own shell (PowerShell or Command Prompt) and colour.
 - Up to three labels a pane, which you can drag left and right, each with its own font, background and animation: blink, marquee, pulse or flicker, at a speed you set.
 - Move a pane to its own window and merge it back, with its shell still running.
+- Duplicate a terminal, beside it or in a new window: the same shell, folder, colour and labels.
 
 **Tabs**
 - Each tab has its own split panes, and shells in other tabs keep running. Double-click a tab to rename it, drag it to move it, and right-click it to give it a colour.
@@ -36,6 +37,9 @@
 
 **Administrator**
 - A shield button restarts the window as administrator, after Windows asks you to agree.
+
+**About**
+- The icon at the top left opens About: the version, what is new, privacy and licence.
 
 **Shells**
 - If Git Bash or WSL is missing, the shell menu offers to install it, with winget or `wsl --install`, after asking you.
@@ -113,6 +117,7 @@ Recli needs 64-bit Windows 10 (1809 or later) or Windows 11, with Microsoft's We
 | Start / stop slideshow | Ctrl+Shift+S |
 | Label pane | F2 |
 | Move pane to its own window, or back | Ctrl+Shift+O |
+| Duplicate terminal | Ctrl+Shift+D |
 | History | Ctrl+Shift+H |
 | Command palette: find and run any action | Ctrl+Shift+P |
 | Find text | Ctrl+Shift+F |

@@ -31,6 +31,8 @@ export const actions: [string, string][] = [
     ['rename', 'Rename label'],
     ['zoom', 'Zoom pane'],
     ['popout', 'Move to new window / merge'],
+    ['duplicate', 'Duplicate terminal'],
+    ['duplicateOut', 'Duplicate to new window'],
     ['close', 'Close pane'],
     ['newTab', 'New tab'],
     ['closeTab', 'Close tab'],
@@ -54,6 +56,7 @@ export function settingsDialog(options: {
     save(next: Settings): Promise<void>;
     closed(): void;
     version: string;
+    about(): void;
     checkForUpdate(): Promise<string>; // says what was found
     tutorial(): void;
     exportSettings(): Promise<string>; // says what was done
@@ -374,7 +377,11 @@ export function settingsDialog(options: {
                 message.textContent = 'Checking…';
                 message.textContent = await options.checkForUpdate();
             });
-            row(`Version ${options.version}`, check);
+            const about = button('plain', 'About');
+            about.addEventListener('click', options.about);
+            const buttons = make('span', 'pair');
+            buttons.append(about, check);
+            row(`Version ${options.version}`, buttons);
             const tour = button('plain', 'Show tutorial');
             tour.addEventListener('click', () => {
                 close();

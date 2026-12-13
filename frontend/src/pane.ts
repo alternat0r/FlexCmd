@@ -45,7 +45,7 @@ const aiScreen = (settings: PaneSettings) => host.admin ? host.adminAI.screen : 
 const installable: Shell[] = ['gitbash', 'wsl'];
 export const shellNames: Record<Shell, string> = {powershell: 'PowerShell', cmd: 'Command Prompt', gitbash: 'Git Bash', wsl: 'WSL'};
 export type {Position};
-export type Action = 'splitRight' | 'splitDown' | 'zoom' | 'popout' | 'close';
+export type Action = 'splitRight' | 'splitDown' | 'duplicate' | 'duplicateOut' | 'zoom' | 'popout' | 'close';
 
 const buttons: [Action, string, string][] = [
     ['splitRight', '◫', 'Split right'],
@@ -244,11 +244,16 @@ export class Pane {
             if (!(event.target as Element).closest('button')) this.rename(Math.max(0, free));
         });
 
-        tip(this.lookMenu, 'Colour, label, effects and settings');
+        tip(this.lookMenu, 'Colour, label, duplicate and settings');
         menu(this.lookMenu, () => [
             ...Object.entries(presets).map(([value, preset]) => ({
                 value, label: preset.name, icon: dot(swatch(value)), checked: value === this.colour,
             })),
+            // A copy is made beside the pane, so not from a window of its own.
+            ...(this.popped ? [] : [
+                {value: 'duplicate', label: 'Duplicate', separated: true},
+                {value: 'duplicateOut', label: 'Duplicate to new window'},
+            ]),
             {value: 'label', label: 'Label…', separated: true},
             {value: 'find', label: 'Find…'},
             ...(this.popped ? [] : [{value: 'broadcast', label: 'Type into all terminals', checked: events.broadcasting()}]),
@@ -257,6 +262,10 @@ export class Pane {
             // Settings open in the main window, so are offered only there.
             ...(this.popped ? [] : [{value: 'settings', label: 'Settings…', separated: true}]),
         ], value => {
+            if (value === 'duplicate' || value === 'duplicateOut') {
+                events.action(value);
+                return;
+            }
             if (value === 'label') {
                 this.editLabel();
                 return;

@@ -202,6 +202,9 @@ func Default() Settings {
 			"palette":    "Ctrl+Shift+P",
 			"popout":     "Ctrl+Shift+O",
 
+			"duplicate":    "Ctrl+Shift+D",
+			"duplicateOut": "",
+
 			"newTab":      "Ctrl+Shift+T",
 			"closeTab":    "",
 			"nextTab":     "Ctrl+Tab",

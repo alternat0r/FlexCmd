@@ -1305,6 +1305,11 @@ header {
     letter-spacing: 1px;
 }
 
+/* A window with one pane has no tabs to fill the middle, so the title does. */
+.popout #titlebar .title {
+    flex: 1;
+}
+
 #titlebar button {
     display: flex;
     flex: none;
@@ -1334,6 +1339,24 @@ header {
 #titlebar button.close:hover {
     background: #c42b1c;
     color: #fff;
+}
+
+/* The icon opens About. */
+#titlebar button.logo {
+    align-self: center;
+    width: 20px;
+    height: 20px;
+    margin: 0 8px;
+    background: url('./assets/icon.png') center / contain no-repeat;
+    cursor: pointer;
+}
+
+#titlebar button.logo::before {
+    content: none;
+}
+
+#titlebar button.logo:hover {
+    filter: brightness(1.4);
 }
 
 #titlebar .minimise::before {
@@ -2280,4 +2303,131 @@ body.broadcasting .pane:not(.popped)::after {
 /* A box that can be typed in shows a thin glowing edge. */
 .settings.quit .field {
     background: color-mix(in srgb, var(--phosphor) 6%, var(--screen));
+}
+
+/* About Recli. */
+.settings.about .box {
+    width: 440px;
+    padding: 22px 24px 14px;
+    text-align: center;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 60%), 0 0 18px color-mix(in srgb, var(--phosphor) 30%, transparent);
+}
+
+.about img {
+    width: 72px;
+    height: 72px;
+    flex: none;
+    align-self: center;
+}
+
+.settings.about h1 {
+    margin-top: 8px;
+    font-size: 40px;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px color-mix(in srgb, var(--phosphor) 60%, transparent);
+}
+
+.about p {
+    margin: 4px 0;
+}
+
+.about .version {
+    margin: 10px 0;
+    padding: 6px 0;
+    border-block: 1px dashed var(--line);
+}
+
+.about nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 18px;
+    margin: 4px 0 8px;
+}
+
+.about nav .link {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.about .credits {
+    font-size: 11px;
+    opacity: 0.7;
+    white-space: pre-line;
+}
+
+.about .message {
+    min-height: 1.3em;
+}
+
+.settings.about .footer {
+    justify-content: center;
+}
+
+.settings .pair {
+    display: inline-flex;
+    gap: 6px;
+}
+
+/* It takes after the questions, but says several short things, centred: no
+   prompt marks, nothing that scrolls by itself, and three buttons that wrap. */
+.settings.quit.about .box {
+    width: 560px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+}
+
+/* A short window: a smaller picture and less air, so that all of it shows. */
+@media (max-height: 620px) {
+    .settings.quit.about .box {
+        padding-block: 8px;
+    }
+
+    .settings.quit.about img {
+        width: 40px;
+        height: 40px;
+    }
+
+    .settings.quit.about h1 {
+        margin: 0;
+        font-size: 28px;
+    }
+
+    .settings.quit.about .version {
+        margin: 4px 0;
+        padding: 3px 0;
+    }
+
+    .settings.quit.about .message {
+        margin: 0;
+    }
+}
+
+.settings.quit.about .box > * {
+    flex-shrink: 0; /* a small window scrolls the whole box */
+}
+
+.settings.quit.about .box > p:not(.message):not(.hint) {
+    max-height: none;
+    overflow: visible;
+}
+
+.settings.quit.about .box > p:not(.message):not(.hint)::before {
+    content: none;
+}
+
+.settings.quit.about .footer {
+    flex-wrap: wrap;
+}
+
+.settings.quit.about .footer button {
+    min-width: 0;
+    padding: 0 10px;
+    white-space: nowrap;
 }

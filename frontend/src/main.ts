@@ -16,6 +16,7 @@ import {commandPalette} from './palette';
 import type {Command} from './paletteSearch';
 import {applyColour, presets, swatch} from './theme';
 import {historyDialog} from './historyDialog';
+import {showAbout} from './about';
 import {ask, confirmQuit, confirmRestart} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
@@ -90,7 +91,7 @@ const tabStrip = new TabStrip({
     menu: (at, anchor) => tabMenu(tabs[at], anchor),
 });
 const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', tabStrip.element, [slidesButton, layoutsButton], () => openHistory(),
-    () => openSettings().catch(report), () => installUpdate().catch(report),
+    () => openSettings().catch(report), () => installUpdate().catch(report), () => about(),
     admin ? undefined : () => restartAsAdministrator());
 
 const [version, updatable] = await Promise.all([Version(), UpdatesAvailable()]);
@@ -637,7 +638,7 @@ function focusPane(id: number) {
     panes.get(id)?.focus();
 }
 
-async function splitPane(id: number, direction: 'row' | 'column') {
+async function splitPane(id: number, direction: 'row' | 'column', copy = false) {
     if (settingsOpen || document.querySelector('.quit')) return;
     const into = tab;
     into.zoomed = 0;
@@ -662,6 +663,7 @@ async function splitPane(id: number, direction: 'row' | 'column') {
     }
     const {shell, colour, labelPosition} = source;
     const pane = createPane({shell, colour, labelPosition});
+    if (copy) pane.restore(source.state());
     into.root = split(into.root, id, direction, pane.id);
     into.focused = pane.id;
     render();
@@ -669,8 +671,32 @@ async function splitPane(id: number, direction: 'row' | 'column') {
     pane.focus();
 }
 
+// duplicate opens another terminal like this one: the same shell, folder, colour
+// and labels. What runs in the first, and what it has printed, stay with it.
+async function duplicate(id: number, ownWindow: boolean) {
+    if (settingsOpen || document.querySelector('.quit') || holding(tabs, id) !== tab) return;
+    tab.zoomed = 0;
+    render();
+    const rect = rects.get(id)!;
+    const direction = rect.width / 2 >= MIN_WIDTH ? 'row' : 'column';
+    if (!ownWindow) {
+        await splitPane(id, direction, true);
+        return;
+    }
+    // It passes through the tab, where it takes no room that it needs to keep.
+    const source = panes.get(id)!;
+    const {shell, colour, labelPosition} = source;
+    const pane = createPane({shell, colour, labelPosition});
+    pane.restore(source.state());
+    tab.root = split(tab.root, id, direction, pane.id);
+    render();
+    pane.open();
+    sendOut(pane.id, rect);
+}
+
 // sendOut moves a pane to a window of its own. Its shell carries on untouched.
-function sendOut(id: number) {
+// The window is about the size of the pane, or of size if that is given.
+function sendOut(id: number, size?: Rect) {
     const pane = panes.get(id)!;
     const home = holding(tabs, id);
     if (home !== tab) return;
@@ -680,7 +706,7 @@ function sendOut(id: number) {
     }
     home.zoomed = 0;
     render();
-    const rect = rects.get(id)!;
+    const rect = size ?? rects.get(id)!;
     const next = id === home.focused ? heir(home.root, id)! : home.focused;
     Object.assign(pane.element.style, {left: '0', top: '0', width: '100%', height: '100%'});
     pane.hold();
@@ -858,6 +884,10 @@ function run(action: Action, id: number) {
         case 'splitDown':
             if (!popped.has(id)) splitPane(id, 'column').catch(report);
             break;
+        case 'duplicate':
+        case 'duplicateOut':
+            duplicate(id, action === 'duplicateOut').catch(report);
+            break;
         case 'popout':
             if (popped.has(id)) bringBack(id);
             else sendOut(id);
@@ -894,6 +924,13 @@ function grow(direction: 'row' | 'column', sign: number) {
 }
 
 let settingsOpen = false;
+
+// A check the user asked for, so a failure is said.
+const checkByHand = () => findUpdate().catch(error => `Could not check: ${String(error).replace(/^Error: /, '')}`);
+
+function about() {
+    showAbout({version, windowsBuild, admin, checkForUpdate: updatable ? checkByHand : undefined});
+}
 
 // The layout is saved first, to be there at the next ordinary start.
 function restartAsAdministrator() {
@@ -936,6 +973,7 @@ function paletteCommands(): Command[] {
     }
     if (newer) add(`Install Recli ${newer.version}`, () => installUpdate().catch(report));
     add('Show the tutorial', showTutorial);
+    add('About Recli', about);
     return list;
 }
 
@@ -977,10 +1015,11 @@ async function openSettings() {
         problem,
         defaults: DefaultSettings,
         version,
+        about,
         tutorial: showTutorial,
         exportSettings,
         importSettings: () => importSettings().catch(report),
-        checkForUpdate: () => findUpdate().catch(error => `Could not check: ${String(error).replace(/^Error: /, '')}`),
+        checkForUpdate: checkByHand,
         save: async next => {
             await SaveSettings(next);
             await apply(next);
@@ -1102,6 +1141,8 @@ async function toggleFullscreen() {
 const commands: Record<string, () => void> = {
     splitRight: () => run('splitRight', tab.focused),
     splitDown: () => run('splitDown', tab.focused),
+    duplicate: () => run('duplicate', tab.focused),
+    duplicateOut: () => run('duplicateOut', tab.focused),
     focusLeft: () => move('left'),
     focusRight: () => move('right'),
     focusUp: () => move('up'),
