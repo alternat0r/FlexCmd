@@ -4,6 +4,7 @@
 import {isHex} from './color.ts';
 import {animations, emptyLabels, fonts, MAX_LENGTH, MAX_SPEED, MIN_SPEED, plainLabel, type Label, type Position} from './labelStyle.ts';
 import type {Node} from './layout.ts';
+import {MAX_TAB_NAME, MAX_TABS} from './tabs.ts';
 
 const MAX_PANES = 16;
 
@@ -99,4 +100,41 @@ export function worthRestoring(node: SavedNode, fresh: {shell: string; colour: s
     const {shell, colour, labels, folder} = node.pane;
     return labels.some(l => l.text !== '') || shell !== fresh.shell || colour !== fresh.colour ||
         (folder !== '' && folder.toLowerCase() !== fresh.folder.toLowerCase());
+}
+
+export interface SavedTab {
+    name: string; // '' for one that goes by its number
+    colour?: string; // "#rrggbb", if it was given one
+    layout: SavedNode;
+}
+
+export interface SavedTabs {
+    tabs: SavedTab[];
+    active: number;
+}
+
+// saveTabs gives what is written down. A lone tab without a name or colour is
+// written as its layout alone, which versions from before there were tabs can read.
+export function saveTabs(tabs: SavedTab[], active: number): SavedNode | SavedTabs {
+    return tabs.length === 1 && !tabs[0].name && !tabs[0].colour ? tabs[0].layout : {tabs, active};
+}
+
+// parseTabs reads a saved session, with tabs or without.
+export function parseTabs(content: string): SavedTabs | undefined {
+    let raw: Raw;
+    try {
+        raw = record(JSON.parse(content));
+    } catch {
+        return undefined;
+    }
+    if (!Array.isArray(raw.tabs)) {
+        const layout = parse(content);
+        return layout && {tabs: [{name: '', layout}], active: 0};
+    }
+    const tabs = raw.tabs.slice(0, MAX_TABS).flatMap((entry: unknown): SavedTab[] => {
+        const layout = parse(JSON.stringify(record(entry).layout ?? null));
+        const colour = text(record(entry).colour, 7);
+        return layout ? [{name: text(record(entry).name, MAX_TAB_NAME).trim(), ...(isHex(colour) ? {colour} : {}), layout}] : [];
+    });
+    return tabs.length ? {tabs, active: Math.round(between(raw.active, 0, tabs.length - 1, 0))} : undefined;
 }

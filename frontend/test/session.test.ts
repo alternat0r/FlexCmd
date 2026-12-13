@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {parse, restore, save, saved, worthRestoring, type SavedPane} from '../src/session.ts';
+import {parse, parseTabs, restore, save, saved, saveTabs, worthRestoring, type SavedPane} from '../src/session.ts';
 import {emptyLabels} from '../src/labelStyle.ts';
 import type {Node} from '../src/layout.ts';
 
@@ -56,4 +56,39 @@ test('only a session that differs from a fresh start is offered', () => {
     assert.equal(worthRestoring({pane: pane('')}, fresh), false);
     assert.equal(worthRestoring({pane: pane('web')}, fresh), true);
     assert.equal(worthRestoring({pane: {...pane(''), folder: 'D:\\'}}, fresh), true);
+});
+
+test('tabs are kept, and a lone unnamed one as before', () => {
+    const layout = {pane: {shell: 'cmd' as const, colour: 'amber', labelPosition: 'center' as const, labels: [], folder: 'C:\\work'}};
+    assert.deepEqual(saveTabs([{name: '', layout}], 0), layout);
+    const two = parseTabs(JSON.stringify(saveTabs([{name: 'Build', layout}, {name: '', layout}], 1)))!;
+    assert.deepEqual(two.tabs.map(tab => tab.name), ['Build', '']);
+    assert.equal(two.active, 1);
+    // A session from before there were tabs is one tab.
+    assert.equal(parseTabs(JSON.stringify(layout))!.tabs.length, 1);
+    assert.equal(parseTabs('{"tabs":[{}, null]}'), undefined);
+    assert.equal(parseTabs('nonsense'), undefined);
+    assert.equal(parseTabs(JSON.stringify({tabs: Array(99).fill({layout}), active: 50}))!.tabs.length, 12);
+});
+
+test('tabs are kept, and a lone unnamed one as before', () => {
+    const layout = {pane: pane('one')};
+    assert.deepEqual(saveTabs([{name: '', layout}], 0), layout);
+    const two = parseTabs(JSON.stringify(saveTabs([{name: 'Build', layout}, {name: '', layout}], 1)))!;
+    assert.deepEqual(two.tabs.map(tab => tab.name), ['Build', '']);
+    assert.equal(two.active, 1);
+    // A session from before there were tabs is one tab.
+    assert.equal(parseTabs(JSON.stringify(layout))!.tabs.length, 1);
+    assert.equal(parseTabs('{"tabs":[{}, null]}'), undefined);
+    assert.equal(parseTabs('nonsense'), undefined);
+    assert.equal(parseTabs(JSON.stringify({tabs: Array(99).fill({layout}), active: 50}))!.tabs.length, 12);
+});
+
+test('a tab keeps its colour, and only one that is a colour', () => {
+    const layout = {pane: pane('one')};
+    // A lone tab with a colour is written with it.
+    const kept = parseTabs(JSON.stringify(saveTabs([{name: '', colour: '#ff5555', layout}], 0)))!;
+    assert.equal(kept.tabs[0].colour, '#ff5555');
+    const bad = JSON.stringify({tabs: [{name: 'x', colour: 'url(a)', layout}]});
+    assert.equal(parseTabs(bad)!.tabs[0].colour, undefined);
 });

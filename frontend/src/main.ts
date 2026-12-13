@@ -4,32 +4,35 @@ import '@xterm/xterm/css/xterm.css';
 import './style.css';
 
 import {AdminAI, EnablePopouts, CheckForUpdate, CancelUpdate, CountTyped, ExportSettings, ImportSettings, LoadLayouts, SaveLayouts, Statistics, SystemStats, TutorialSeen, Wallpaper, History, InstallUpdate, UpdatesAvailable, Version,
-    CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell,
+    CloseAsked, DefaultSettings, HasClosePassword, LoadSession, Preferences, RememberColour, RememberCRT, RememberEffect, RememberLabelPosition, RememberShell, RememberSlideSeconds,
     SaveSession, SaveSettings, StartAsAdministrator,
 } from '../wailsjs/go/app/App';
 import {WindowSetAlwaysOnTop, EventsOn, WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen} from '../wailsjs/runtime/runtime';
-import {arrange, heir, neighbour, panes as layoutPanes, remove, resize, split, type Node, type Rect, type Side, type Split} from './layout';
+import {arrange, heir, neighbour, panes as layoutPanes, remove, resize, split, type Rect, type Side, type Split} from './layout';
 import {matches, parse, type Chord} from './keys';
 import {aiOn, host, Pane, type Action, type PaneLook, type Position, type Shell} from './pane';
 import {actions, settingsDialog} from './settingsDialog';
 import {commandPalette} from './palette';
 import type {Command} from './paletteSearch';
-import {applyColour, presets} from './theme';
+import {applyColour, presets, swatch} from './theme';
 import {historyDialog} from './historyDialog';
 import {ask, confirmQuit, confirmRestart} from './password';
 import {popOut, type Popout} from './popout';
 import * as session from './session';
+import {after, freeNumber, holding, MAX_TAB_NAME, MAX_TABS, move as reorder, numbered, tabName, type Tab} from './tabs';
+import {TabStrip} from './tabStrip';
+import {choices as slideTimes, duration, MAX_SECONDS, MIN_SECONDS, seconds, Slideshow} from './slideshow';
 import * as layouts from './layouts';
 import {others, shared} from './broadcast';
 import {cramped} from './cramped';
 import {StatusBar} from './status';
 import {downloading, items, plainNotes} from './statusText';
 import {tutorial} from './tutorial';
-import {watchTips} from './tooltip';
+import {tip, watchTips} from './tooltip';
 import {remember} from './suggest';
 import {button, toast} from './ui';
 import {titleBar} from './titlebar';
-import {closePopover, menu} from './ui';
+import {closePopover, make, menu, openMenu, openPicker} from './ui';
 import type {settings as models} from '../wailsjs/go/models';
 
 const MIN_WIDTH = 220;
@@ -40,12 +43,13 @@ const workspace = document.getElementById('workspace')!;
 const panes = new Map<number, Pane>();
 const ownWindows = await EnablePopouts(); // panes move to windows without an address bar
 const dividers = new Map<Split, HTMLElement>();
-const popped = new Map<number, Popout>(); // panes in windows of their own, not in the layout
-let root: Node;
-let focused = 0;
-let zoomed = 0; // pane filling the window, or 0
+// Panes in windows of their own, in no layout; home is the tab each came from.
+const popped = new Map<number, {popout: Popout; home: Tab}>();
+let tabs: Tab[] = [];
+let tab: Tab; // the one showing
 let nextPane = 0;
-let rects = new Map<number, Rect>();
+let rects = new Map<number, Rect>(); // of the tab showing
+const slideshow = new Slideshow(() => advance());
 
 // What the status bars show.
 let stats = {cpu: -1, gpu: -1, memoryFree: 0, memoryTotal: 0, uptime: 0};
@@ -75,7 +79,17 @@ host.windowsBuild = windowsBuild;
 host.shells = shells as Shell[];
 const layoutsButton = button('layouts');
 menu(layoutsButton, layoutChoices, value => chooseLayout(value).catch(report));
-const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', layoutsButton, () => openHistory(),
+const slidesButton = button('slides');
+menu(slidesButton, slideChoices, value => chooseSlides(value).catch(report));
+const tabStrip = new TabStrip({
+    select: at => switchTab(tabs[at]),
+    close: at => closeTab(tabs[at]).catch(report),
+    rename: at => renameTab(tabs[at]).catch(report),
+    add: () => newTab(),
+    move: (from, to) => moveTab(from, to),
+    menu: (at, anchor) => tabMenu(tabs[at], anchor),
+});
+const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', tabStrip.element, [slidesButton, layoutsButton], () => openHistory(),
     () => openSettings().catch(report), () => installUpdate().catch(report),
     admin ? undefined : () => restartAsAdministrator());
 
@@ -112,7 +126,7 @@ async function installUpdate() {
         },
         abandon: () => CancelUpdate().catch(report),
     });
-    panes.get(focused)?.focus();
+    focusCurrent();
 }
 let effect = settings.effect;
 
@@ -124,7 +138,7 @@ function report(message: unknown) {
 }
 notice.addEventListener('click', () => {
     notice.hidden = true;
-    panes.get(focused)?.focus();
+    focusCurrent();
 });
 
 function toggleEffect() {
@@ -219,8 +233,219 @@ function toggleBroadcast() {
 
 function broadcast(from: number, data: string) {
     const text = broadcasting ? shared(data) : '';
-    if (!text) return;
-    for (const id of others(from, [...panes.keys()], pane => popped.has(pane), zoomed)) panes.get(id)!.receive(text);
+    // Only the tab showing: what is typed must not go where it cannot be seen.
+    if (!text || holding(tabs, from) !== tab) return;
+    for (const id of others(from, layoutPanes(tab.root), pane => popped.has(pane), tab.zoomed)) panes.get(id)!.receive(text);
+}
+
+const busy = () => settingsOpen || document.querySelector('.quit') !== null;
+const focusCurrent = () => panes.get(tab.focused)?.focus();
+const workArea = () => ({x: 0, y: 0, width: workspace.clientWidth, height: workspace.clientHeight});
+
+function switchTab(next: Tab) {
+    if (busy() || !next) return;
+    if (next === tab) {
+        focusCurrent();
+        return;
+    }
+    closePopover();
+    tab = next;
+    render();
+    focusCurrent();
+    slideshow.restart();
+    // Full screen has no title bar to say which tab this is.
+    const pane = panes.get(tab.focused);
+    if (pane && document.body.classList.contains('fullscreen')) toast(tabName(tab), pane.element);
+}
+
+// newTab opens one pane like the focused one, in a tab of its own.
+function newTab() {
+    if (busy()) return;
+    const source = panes.get(tab.focused)!;
+    if (tabs.length >= MAX_TABS) {
+        toast(`There is room for ${MAX_TABS} tabs`, source.element);
+        return;
+    }
+    closePopover();
+    const {shell, colour, labelPosition} = source;
+    const pane = createPane({shell, colour, labelPosition});
+    const added: Tab = {name: '', colour: '', number: freeNumber(tabs), root: {pane: pane.id}, focused: pane.id, zoomed: 0};
+    tabs.push(added);
+    tab = added;
+    render();
+    pane.open();
+    pane.focus();
+    slideshow.restart();
+}
+
+// moveTab changes the order of the tabs, which the slideshow follows.
+function moveTab(from: number, to: number) {
+    if (busy()) return;
+    reorder(tabs, from, to);
+    render();
+}
+
+// What a tab can be coloured: the panes' colours, and a few more.
+const tabColours: [string, string][] = [
+    ...Object.entries(presets).map(([value, preset]): [string, string] => [swatch(value), preset.name]),
+    ['#33d6ff', 'Cyan'], ['#4d7cff', 'Blue'], ['#b56cff', 'Purple'], ['#ff55c8', 'Pink'], ['#ff5555', 'Red'],
+];
+
+function colourTab(of: Tab, colour: string) {
+    of.colour = colour;
+    render();
+}
+
+// tabMenu offers what can be done to one tab.
+function tabMenu(of: Tab, anchor: HTMLElement) {
+    if (busy() || !of) return;
+    const dot = (colour: string) => {
+        const icon = make('span', 'icon dot');
+        icon.style.setProperty('--swatch', colour);
+        return icon;
+    };
+    const own = of.colour !== '' && !tabColours.some(([colour]) => colour === of.colour);
+    openMenu(anchor, [
+        {value: '', label: 'No colour', checked: of.colour === ''},
+        ...tabColours.map(([value, label]) => ({value, label, icon: dot(value), checked: value === of.colour})),
+        {value: 'custom', label: 'Other colour…', checked: own},
+        {value: 'rename', label: 'Rename…', separated: true},
+    ], value => {
+        if (value === 'rename') {
+            renameTab(of).catch(report);
+        } else if (value === 'custom') {
+            openPicker(anchor, of.colour || swatch(settings.colour), colour => colourTab(of, colour), focusCurrent);
+        } else {
+            colourTab(of, value);
+        }
+    }, focusCurrent);
+}
+
+// dropTab forgets a tab whose panes are gone or going. Those in windows of their
+// own stay there, and merge into whatever is showing.
+function dropTab(gone: Tab) {
+    const at = tabs.indexOf(gone);
+    tabs.splice(at, 1);
+    if (tab === gone) tab = tabs[Math.min(at, tabs.length - 1)];
+    if (tabs.length < 2) stopSlideshow();
+}
+
+async function closeTab(gone: Tab) {
+    if (busy() || !gone) return;
+    if (tabs.length === 1) {
+        toast('The only tab cannot be closed', panes.get(tab.focused)!.element);
+        return;
+    }
+    if (settings.confirmClose && layoutPanes(gone.root).some(id => panes.get(id)!.running)) {
+        const sure = await ask({
+            title: `Close “${tabName(gone)}”?`, text: 'What is running in its panes will end.',
+            action: 'Close tab', fields: [], submit: async () => '',
+        });
+        // Its panes may all have closed meanwhile.
+        if (!sure || !tabs.includes(gone) || tabs.length === 1) {
+            focusCurrent();
+            return;
+        }
+    }
+    const ids = layoutPanes(gone.root);
+    dropTab(gone);
+    for (const id of ids) {
+        panes.get(id)!.dispose();
+        panes.delete(id);
+    }
+    render();
+    focusCurrent();
+}
+
+async function renameTab(renamed: Tab) {
+    if (busy() || !renamed) return;
+    await ask({
+        title: `Rename “${tabName(renamed)}”`, text: 'Leave it empty to number the tab.',
+        action: 'Rename', fields: ['Name'], plain: true,
+        submit: async ([typed]) => {
+            renamed.name = typed.trim().slice(0, MAX_TAB_NAME);
+            return '';
+        },
+    });
+    render();
+    focusCurrent();
+}
+
+// The slideshow is for showing, not for working: any key but those that change
+// tab, or a click on a terminal, ends it.
+function advance() {
+    // Not while something is being asked or chosen.
+    if (busy() || document.querySelector('.popover')) return;
+    switchTab(after(tabs, tab, 1));
+}
+
+function showSlideshow() {
+    slidesButton.classList.toggle('running', slideshow.running);
+    tip(slidesButton, slideshow.running ? 'Slideshow is running' : 'Slideshow of the tabs', settings.keys.slideshow);
+}
+
+function startSlideshow() {
+    const pane = panes.get(tab.focused)!;
+    if (tabs.length < 2) {
+        toast('Open a second tab to start a slideshow', pane.element);
+        return;
+    }
+    slideshow.start(settings.slideSeconds);
+    showSlideshow();
+    focusCurrent();
+    toast(`Slideshow every ${duration(settings.slideSeconds)}. Press a key to stop.`, pane.element);
+}
+
+function stopSlideshow() {
+    if (!slideshow.running) return;
+    slideshow.stop();
+    showSlideshow();
+    const pane = panes.get(tab.focused);
+    if (pane) toast('Slideshow stopped', pane.element);
+}
+
+function toggleSlideshow() {
+    if (slideshow.running) stopSlideshow();
+    else if (!busy()) startSlideshow();
+}
+
+function slideChoices() {
+    const set = settings.slideSeconds;
+    const times = slideTimes.includes(set) ? slideTimes : [...slideTimes, set].sort((a, b) => a - b);
+    return [
+        {value: 'toggle', label: slideshow.running ? 'Stop slideshow' : 'Start slideshow'},
+        ...times.map((time, i) => ({value: String(time), label: `Every ${duration(time)}`, checked: time === set, separated: i === 0})),
+        {value: 'custom', label: 'Other time…'},
+    ];
+}
+
+// chooseSlides starts or stops it; choosing a time also starts it.
+async function chooseSlides(value: string) {
+    if (busy()) return;
+    if (value === 'toggle') {
+        toggleSlideshow();
+        return;
+    }
+    let chosen = Number(value);
+    if (value === 'custom') {
+        const done = await ask({
+            title: 'Slideshow time', text: `Seconds each tab is shown, from ${MIN_SECONDS} to ${MAX_SECONDS}.`,
+            action: 'Start', fields: ['Seconds'], plain: true,
+            submit: async ([typed]) => {
+                const read = seconds(typed);
+                if (read === undefined) return `A whole number from ${MIN_SECONDS} to ${MAX_SECONDS}.`;
+                chosen = read;
+                return '';
+            },
+        });
+        if (!done) {
+            focusCurrent();
+            return;
+        }
+    }
+    settings.slideSeconds = chosen;
+    RememberSlideSeconds(chosen).catch(report);
+    startSlideshow();
 }
 
 // The layouts saved under a name, as last read.
@@ -257,18 +482,20 @@ async function chooseLayout(value: string) {
     const count = session.saved(found.layout).length;
     const wanted = await ask({
         title: `Open “${name}”?`,
-        text: `${count === 1 ? '1 pane' : `${count} panes`}, in place of the ones open now. ` +
+        text: `${count === 1 ? '1 pane' : `${count} panes`}, in place of the ones ${tabs.length > 1 ? 'in this tab' : 'open now'}. ` +
             'What is running in those will end.',
         action: 'Open', fields: [], submit: async () => '',
     });
     if (wanted) openLayout(found.layout);
 }
 
-// currentLayout is how the window is split now, panes in other windows included.
-function currentLayout(): session.SavedNode {
-    let layout = session.save(root, id => panes.get(id)!.state());
+// currentLayout is how a tab is split now, its panes in other windows included.
+function currentLayout(of = tab): session.SavedNode {
+    let layout = session.save(of.root, id => panes.get(id)!.state());
     // Panes in other windows are restored into the main one.
-    for (const id of popped.keys()) {
+    for (const [id, {home}] of popped) {
+        // One whose tab has been closed goes with the tab showing.
+        if ((tabs.includes(home) ? home : tab) !== of) continue;
         layout = {direction: 'row', ratio: 0.5, first: layout, second: {pane: panes.get(id)!.state()}};
     }
     return layout;
@@ -276,7 +503,7 @@ function currentLayout(): session.SavedNode {
 
 async function saveLayout() {
     await ask({
-        title: 'Save this layout', text: 'Its panes, labels, colours and folders. One of the same name is replaced.',
+        title: 'Save this layout', text: 'The panes of this tab, their labels, colours and folders. One of the same name is replaced.',
         action: 'Save', fields: ['Name'], plain: true,
         submit: async ([typed]) => {
             const name = typed.trim().slice(0, layouts.MAX_NAME);
@@ -290,21 +517,24 @@ async function saveLayout() {
     });
 }
 
-// openLayout closes every pane and builds the saved ones in their place.
+// openLayout closes the panes of the tab and builds the saved ones in their place.
 function openLayout(layout: session.SavedNode) {
     closePopover();
-    for (const id of [...popped.keys()]) bringBack(id);
-    for (const pane of panes.values()) pane.dispose();
-    panes.clear();
-    zoomed = 0;
-    root = restorePanes(layout);
-    focused = layoutPanes(root)[0];
+    const into = tab;
+    for (const [id, {home}] of [...popped]) if (home === into) bringBack(id);
+    for (const id of layoutPanes(into.root)) {
+        panes.get(id)!.dispose();
+        panes.delete(id);
+    }
+    into.zoomed = 0;
+    into.root = restorePanes(layout);
+    into.focused = layoutPanes(into.root)[0];
     render();
-    for (const id of layoutPanes(root)) panes.get(id)!.open();
-    panes.get(focused)!.focus();
+    for (const id of layoutPanes(into.root)) panes.get(id)!.open();
+    focusCurrent();
 }
 
-function restorePanes(layout: session.SavedNode): Node {
+function restorePanes(layout: session.SavedNode): Tab['root'] {
     return session.restore(layout, kept => {
         const pane = createPane(kept);
         pane.restore(kept);
@@ -317,7 +547,7 @@ function showStatus() {
     const read = (typed: number, folder: string) => ({...stats, now: new Date(), typed, folder, version});
     document.body.classList.toggle('statusbar-on', mode === 'window');
     windowBar.show(settings.statusAlign, mode === 'window'
-        ? items(settings, {...read(typedHere, panes.get(focused)?.currentFolder ?? ''), typedEver}) : undefined);
+        ? items(settings, {...read(typedHere, panes.get(tab.focused)?.currentFolder ?? ''), typedEver}) : undefined);
     for (const pane of panes.values()) {
         pane.status.show(settings.statusAlign, mode === 'pane' ? items(settings, read(pane.typed, pane.currentFolder)) : undefined);
     }
@@ -339,15 +569,23 @@ async function tick() {
 
 function render() {
     showStatus(); // before the panes are measured: a bar takes some of their room
-    const area = {x: 0, y: 0, width: workspace.clientWidth, height: workspace.clientHeight};
-    const layout = arrange(root, area);
+    const area = workArea();
+    const layout = arrange(tab.root, area);
     rects = layout.rects;
+    tabStrip.show(tabs, tabs.map(tabName), tabs.indexOf(tab), settings.keys);
 
-    for (const [id, pane] of panes) {
-        if (popped.has(id)) continue; // it fills its own window
-        pane.element.hidden = zoomed !== 0 && zoomed !== id;
-        pane.element.classList.toggle('focused', id === focused);
-        position(pane.element, zoomed === id ? area : rects.get(id)!);
+    // Panes of other tabs are laid out too, out of sight, so that their
+    // terminals keep a size to print into. Those in their own windows are in none.
+    for (const each of tabs) {
+        const away = each !== tab;
+        for (const [id, rect] of away ? arrange(each.root, area).rects : rects) {
+            const pane = panes.get(id)!;
+            pane.element.hidden = each.zoomed !== 0 && each.zoomed !== id;
+            pane.element.inert = away;
+            pane.element.classList.toggle('away', away);
+            pane.element.classList.toggle('focused', !away && id === each.focused);
+            position(pane.element, each.zoomed === id ? area : rect);
+        }
     }
 
     // Reuse divider elements, so one being dragged is not replaced.
@@ -356,7 +594,7 @@ function render() {
         stale.delete(node);
         const element = dividers.get(node) ?? createDivider(node);
         element.dataset.area = JSON.stringify(area);
-        element.hidden = zoomed !== 0;
+        element.hidden = tab.zoomed !== 0;
         position(element, rect);
     }
     for (const node of stale) {
@@ -389,8 +627,8 @@ function createDivider(node: Split): HTMLElement {
 }
 
 function setFocus(id: number) {
-    if (id === focused || !panes.has(id) || popped.has(id)) return;
-    focused = id;
+    if (id === tab.focused || holding(tabs, id) !== tab) return;
+    tab.focused = id;
     render();
 }
 
@@ -401,7 +639,8 @@ function focusPane(id: number) {
 
 async function splitPane(id: number, direction: 'row' | 'column') {
     if (settingsOpen || document.querySelector('.quit')) return;
-    zoomed = 0;
+    const into = tab;
+    into.zoomed = 0;
     render();
     const rect = rects.get(id)!;
     const row = direction === 'row';
@@ -419,12 +658,12 @@ async function splitPane(id: number, direction: 'row' | 'column') {
             text: `The new terminal would be only ${cols} columns by ${rows} rows, with little room to type.`,
             action: 'Split anyway', fields: [], ready: true, submit: async () => '',
         });
-        if (!wanted || !panes.has(id) || popped.has(id)) return; // it may have closed meanwhile
+        if (!wanted || tab !== into || holding(tabs, id) !== into) return; // it may have closed meanwhile
     }
     const {shell, colour, labelPosition} = source;
     const pane = createPane({shell, colour, labelPosition});
-    root = split(root, id, direction, pane.id);
-    focused = pane.id;
+    into.root = split(into.root, id, direction, pane.id);
+    into.focused = pane.id;
     render();
     pane.open();
     pane.focus();
@@ -433,14 +672,16 @@ async function splitPane(id: number, direction: 'row' | 'column') {
 // sendOut moves a pane to a window of its own. Its shell carries on untouched.
 function sendOut(id: number) {
     const pane = panes.get(id)!;
-    if (panes.size - popped.size === 1) {
+    const home = holding(tabs, id);
+    if (home !== tab) return;
+    if (layoutPanes(home.root).length === 1) {
         toast('The only pane here cannot move out', pane.element);
         return;
     }
-    zoomed = 0;
+    home.zoomed = 0;
     render();
     const rect = rects.get(id)!;
-    const next = id === focused ? heir(root, id)! : focused;
+    const next = id === home.focused ? heir(home.root, id)! : home.focused;
     Object.assign(pane.element.style, {left: '0', top: '0', width: '100%', height: '100%'});
     pane.hold();
     const popout = popOut(pane.element, {
@@ -459,9 +700,9 @@ function sendOut(id: number) {
         report('A new window could not be opened');
         return;
     }
-    popped.set(id, popout);
-    root = remove(root, id)!;
-    focused = next;
+    popped.set(id, {popout, home});
+    home.root = remove(home.root, id)!;
+    home.focused = next;
     render();
     pane.element.classList.add('focused');
     pane.setPopped(true);
@@ -470,29 +711,35 @@ function sendOut(id: number) {
         .catch(console.error)
         .then(() => popout.laidOut)
         .then(() => {
-            if (popped.get(id) !== popout) return;
+            if (popped.get(id)?.popout !== popout) return;
             pane.attach();
             pane.focus();
         });
 }
 
-// bringBack merges a pane into the layout again, beside the focused one.
-function bringBack(id: number) {
-    const popout = popped.get(id);
+// bringBack merges a pane into its tab again, beside the focused one, and shows
+// that tab unless told not to.
+function bringBack(id: number, show = true) {
+    const out = popped.get(id);
     const pane = panes.get(id);
-    if (!popout || !pane) return;
+    if (!out || !pane) return;
+    const into = tabs.includes(out.home) ? out.home : tab;
     popped.delete(id);
     closePopover();
     pane.setPopped(false);
     workspace.append(pane.element);
-    popout.close();
-    zoomed = 0;
-    const beside = rects.get(focused)!; // from before this pane rejoins
-    root = split(root, focused, beside.width / 2 >= MIN_WIDTH ? 'row' : 'column', id);
-    focused = id;
+    out.popout.close();
+    into.zoomed = 0;
+    const beside = arrange(into.root, workArea()).rects.get(into.focused)!; // from before this pane rejoins
+    into.root = split(into.root, into.focused, beside.width / 2 >= MIN_WIDTH ? 'row' : 'column', id);
+    into.focused = id;
+    if (show && into !== tab) {
+        tab = into;
+        slideshow.restart();
+    }
     render();
     pane.attach();
-    pane.focus();
+    if (into === tab) pane.focus();
 }
 
 // In a window of its own a pane has only these keys.
@@ -550,8 +797,9 @@ async function shellExited(pane: Pane) {
         return;
     }
     // The question must be visible.
-    if (zoomed !== 0 && zoomed !== pane.id) {
-        zoomed = 0;
+    const home = holding(tabs, pane.id);
+    if (home && home.zoomed !== 0 && home.zoomed !== pane.id) {
+        home.zoomed = 0;
         render();
     }
     const answer = await pane.ask('The shell has ended.', ['Close pane', 'Restart shell'], 0);
@@ -561,29 +809,44 @@ async function shellExited(pane: Pane) {
 
 // removePane returns false if the pane stays, because the window may not close.
 async function removePane(id: number): Promise<boolean> {
-    const popout = popped.get(id);
-    if (popout) {
+    const out = popped.get(id);
+    if (out) {
         popped.delete(id);
         panes.get(id)!.dispose();
         panes.delete(id);
-        popout.close();
+        out.popout.close();
         return true;
     }
-    // The main window keeps a pane for as long as there is one anywhere.
-    if (panes.size - popped.size === 1 && popped.size > 0) bringBack(popped.keys().next().value!);
-    // Closing the last pane closes the window.
-    if (panes.size === 1 && panes.has(id)) return confirmQuit();
     const pane = panes.get(id);
-    if (!pane) return true;
-    const next = id === focused ? heir(root, id) : focused;
-    const rest = remove(root, id);
+    const home = holding(tabs, id);
+    if (!pane || !home) return true;
+    if (layoutPanes(home.root).length === 1) {
+        // A tab lasts as long as it has a pane anywhere, and the window as long
+        // as there is one at all.
+        const back = [...popped].find(([, kept]) => kept.home === home)?.[0]
+            ?? (tabs.length === 1 ? popped.keys().next().value : undefined);
+        if (back !== undefined) {
+            bringBack(back, false);
+        } else if (tabs.length === 1) {
+            return confirmQuit(); // closing the last pane closes the window
+        } else {
+            dropTab(home);
+            pane.dispose();
+            panes.delete(id);
+            render();
+            focusCurrent();
+            return true;
+        }
+    }
+    const next = id === home.focused ? heir(home.root, id) : home.focused;
+    const rest = remove(home.root, id);
     pane.dispose();
     panes.delete(id);
-    root = rest!;
-    if (zoomed === id) zoomed = 0;
-    focused = next!;
+    home.root = rest!;
+    if (home.zoomed === id) home.zoomed = 0;
+    home.focused = next!;
     render();
-    panes.get(focused)!.focus();
+    if (home === tab) focusCurrent();
     return true;
 }
 
@@ -600,9 +863,9 @@ function run(action: Action, id: number) {
             else sendOut(id);
             break;
         case 'zoom':
-            if (popped.has(id)) break;
-            zoomed = zoomed === id || panes.size - popped.size === 1 ? 0 : id;
-            focused = id;
+            if (holding(tabs, id) !== tab) break;
+            tab.zoomed = tab.zoomed === id || layoutPanes(tab.root).length === 1 ? 0 : id;
+            tab.focused = id;
             render();
             panes.get(id)!.focus();
             break;
@@ -613,18 +876,17 @@ function run(action: Action, id: number) {
 }
 
 function move(side: Side) {
-    const next = neighbour(rects, focused, side);
+    const next = neighbour(rects, tab.focused, side);
     if (next === undefined) return;
-    zoomed = 0;
+    tab.zoomed = 0;
     focusPane(next);
 }
 
 // grow changes the size of the focused pane by one step, as dragging does.
 function grow(direction: 'row' | 'column', sign: number) {
-    const pane = panes.get(focused);
-    if (!pane || popped.has(focused) || zoomed !== 0) return;
-    const area = {x: 0, y: 0, width: workspace.clientWidth, height: workspace.clientHeight};
-    if (resize(root, focused, direction, sign * STEP, area, direction === 'row' ? MIN_WIDTH : MIN_HEIGHT)) {
+    const pane = panes.get(tab.focused);
+    if (!pane || tab.zoomed !== 0) return;
+    if (resize(tab.root, tab.focused, direction, sign * STEP, workArea(), direction === 'row' ? MIN_WIDTH : MIN_HEIGHT)) {
         render();
     } else {
         toast(`No terminal ${direction === 'row' ? 'beside' : 'above or below'} this one`, pane.element);
@@ -635,14 +897,14 @@ let settingsOpen = false;
 
 // The layout is saved first, to be there at the next ordinary start.
 function restartAsAdministrator() {
-    if (settingsOpen || document.querySelector('.quit') || !panes.has(focused)) return;
-    confirmRestart(panes.get(focused)!.shell, saveSession).catch(report);
+    if (settingsOpen || document.querySelector('.quit') || !panes.has(tab.focused)) return;
+    confirmRestart(panes.get(tab.focused)!.shell, saveSession).catch(report);
 }
 
 // Everything that can be done, for the palette: what has a key, and what is
 // otherwise reached through a menu.
 function paletteCommands(): Command[] {
-    const pane = panes.get(focused)!;
+    const pane = panes.get(tab.focused)!;
     const list: Command[] = actions.filter(([action]) => action !== 'palette')
         .map(([action, name]) => ({name, keys: settings.keys[action], run: commands[action]}));
     const add = (name: string, run: () => void) => list.push({name, run});
@@ -651,6 +913,14 @@ function paletteCommands(): Command[] {
     add('Import settings and layouts…', () => importSettings().catch(report));
     for (const {name} of saved) add(`Open layout: ${name}`, () => chooseLayout(`open:${name}`).catch(report));
     add('Save this layout…', () => chooseLayout('save').catch(report));
+    add('Rename tab…', () => renameTab(tab).catch(report));
+    // Only tabs that show have anywhere to open the list by.
+    const anchor = tabStrip.nameOf(tabs.indexOf(tab));
+    if (anchor) add('Tab colour…', () => tabMenu(tab, anchor));
+    for (const each of tabs) if (each !== tab) add(`Go to tab: ${tabName(each)}`, () => switchTab(each));
+    const at = tabs.indexOf(tab);
+    if (at > 0) add('Move tab left', () => moveTab(at, at - 1));
+    if (at < tabs.length - 1) add('Move tab right', () => moveTab(at, at + 1));
     for (const [value, preset] of Object.entries(presets)) {
         add(`Colour: ${preset.name}`, () => {
             pane.chooseColour(value);
@@ -670,7 +940,7 @@ function paletteCommands(): Command[] {
 }
 
 function openPalette() {
-    if (settingsOpen || document.querySelector('.quit') || !panes.has(focused)) return;
+    if (settingsOpen || document.querySelector('.quit') || !panes.has(tab.focused)) return;
     // Another window may have saved layouts since.
     LoadLayouts().then(kept => {
         if (settingsOpen) return;
@@ -678,7 +948,7 @@ function openPalette() {
         settingsOpen = true;
         commandPalette(paletteCommands(), () => {
             settingsOpen = false;
-            panes.get(focused)?.focus();
+            focusCurrent();
         });
     }).catch(report);
 }
@@ -690,7 +960,7 @@ function openHistory() {
         recording: settings.history,
         closed: () => {
             settingsOpen = false;
-            panes.get(focused)?.focus();
+            focusCurrent();
         },
     });
 }
@@ -717,7 +987,7 @@ async function openSettings() {
         },
         closed: () => {
             settingsOpen = false;
-            panes.get(focused)?.focus();
+            focusCurrent();
         },
     });
 }
@@ -737,7 +1007,7 @@ async function exportSettings(): Promise<string> {
 async function importSettings() {
     const read = await ImportSettings();
     if (!read) {
-        panes.get(focused)?.focus();
+        focusCurrent();
         return;
     }
     const incoming = layouts.parse(read.layouts);
@@ -754,9 +1024,9 @@ async function importSettings() {
         saved = layouts.parse(await LoadLayouts());
         for (const {name, layout} of incoming) saved = layouts.put(saved, name, layout) ?? saved;
         await SaveLayouts(JSON.stringify(saved));
-        toast('Settings imported', panes.get(focused)!.element);
+        toast('Settings imported', panes.get(tab.focused)!.element);
     }
-    panes.get(focused)?.focus();
+    focusCurrent();
 }
 
 function showTutorial() {
@@ -767,7 +1037,7 @@ function showTutorial() {
         settingsOpen = false;
         settings.tutorialSeen = true;
         TutorialSeen().catch(report);
-        panes.get(focused)?.focus();
+        focusCurrent();
     });
 }
 
@@ -791,8 +1061,9 @@ async function apply(next: models.Settings) {
         pane.applySettings();
     }
     bindKeys();
+    showSlideshow();
     ticks = 0; // ask at once for what has just been turned on
-    showStatus();
+    render();
     // Turning the offer off also forgets what was kept for it.
     if (!next.restoreSession) {
         lastSession = '';
@@ -809,7 +1080,11 @@ let lastSession = '';
 function saveSession() {
     // A window opened on a folder leaves the saved session for the next usual one.
     if (!keeping || !settings.restoreSession || openFolder) return;
-    const text = JSON.stringify(currentLayout());
+    const text = JSON.stringify(session.saveTabs(
+        tabs.map(each => ({
+            name: tabs.length > 1 ? tabName(each) : each.name, ...(each.colour ? {colour: each.colour} : {}),
+            layout: currentLayout(each),
+        })), tabs.indexOf(tab)));
     if (text === lastSession) return;
     lastSession = text;
     SaveSession(text).catch(console.error);
@@ -825,8 +1100,8 @@ async function toggleFullscreen() {
 
 // What a key can be bound to, by the names used in the settings file.
 const commands: Record<string, () => void> = {
-    splitRight: () => run('splitRight', focused),
-    splitDown: () => run('splitDown', focused),
+    splitRight: () => run('splitRight', tab.focused),
+    splitDown: () => run('splitDown', tab.focused),
     focusLeft: () => move('left'),
     focusRight: () => move('right'),
     focusUp: () => move('up'),
@@ -835,16 +1110,21 @@ const commands: Record<string, () => void> = {
     narrower: () => grow('row', -1),
     taller: () => grow('column', 1),
     shorter: () => grow('column', -1),
-    rename: () => panes.get(focused)?.rename(),
-    zoom: () => run('zoom', focused),
-    popout: () => run('popout', focused),
-    fontBigger: () => panes.get(focused)?.zoomText(1),
-    fontSmaller: () => panes.get(focused)?.zoomText(-1),
-    fontReset: () => panes.get(focused)?.zoomText(0),
-    close: () => run('close', focused),
+    rename: () => panes.get(tab.focused)?.rename(),
+    zoom: () => run('zoom', tab.focused),
+    popout: () => run('popout', tab.focused),
+    fontBigger: () => panes.get(tab.focused)?.zoomText(1),
+    fontSmaller: () => panes.get(tab.focused)?.zoomText(-1),
+    fontReset: () => panes.get(tab.focused)?.zoomText(0),
+    close: () => run('close', tab.focused),
+    newTab,
+    closeTab: () => closeTab(tab).catch(report),
+    nextTab: () => switchTab(after(tabs, tab, 1)),
+    previousTab: () => switchTab(after(tabs, tab, -1)),
+    slideshow: toggleSlideshow,
     fullscreen: () => toggleFullscreen().catch(report),
     history: openHistory,
-    find: () => panes.get(focused)?.find(),
+    find: () => panes.get(tab.focused)?.find(),
     broadcast: toggleBroadcast,
     palette: openPalette,
 };
@@ -878,6 +1158,21 @@ window.addEventListener('keydown', event => {
         event.preventDefault();
     }
 });
+
+// While the slideshow runs, a key only ends it: it must not reach a terminal
+// that may be about to change. Registered ahead of the shortcuts.
+window.addEventListener('keydown', event => {
+    if (!slideshow.running || busy() || ['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
+    if (event.altKey && event.key === 'F4') return;
+    const action = shortcut(event);
+    if (action === commands.fullscreen || action === commands.nextTab || action === commands.previousTab) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    stopSlideshow();
+}, true);
+window.addEventListener('pointerdown', event => {
+    if ((event.target as Element).closest('#workspace, #statusbar')) stopSlideshow();
+}, true);
 
 // Capture phase: shortcuts must not also reach the shell.
 window.addEventListener('keydown', event => {
@@ -949,29 +1244,32 @@ if (settings.launchMode === 'fullscreen') document.body.classList.add('fullscree
 await document.fonts.load(`${settings.fontSize}px "${settings.font}"`).catch(console.error);
 dismissSplash();
 
-// freshLayout is one pane with the shell and colour chosen last.
-function freshLayout(): Node {
+// freshTab is one pane with the shell and colour chosen last.
+function freshTab(): Tab {
     const first = createPane({
         shell: (startShell || settings.shell) as Shell,
         colour: settings.colour,
         labelPosition: settings.labelPosition as Position,
     });
     if (openFolder) first.startIn(openFolder);
-    return {pane: first.id};
+    return {name: '', colour: '', number: 1, root: {pane: first.id}, focused: first.id, zoomed: 0};
 }
 
-// previousLayout offers the saved session. Programs that were running are gone,
+// previousTabs offers the saved session. Programs that were running are gone,
 // so only the panes, their labels and their folders come back.
-async function previousLayout(): Promise<Node | undefined> {
+async function previousTabs(): Promise<{tabs: Tab[]; active: number} | undefined> {
     // An administrator window has a saved session of its own.
     if (!settings.restoreSession || openFolder) return undefined;
-    const saved = session.parse(await LoadSession());
+    const saved = session.parseTabs(await LoadSession());
     const fresh = {shell: settings.shell, colour: settings.colour, folder: settings.startFolder || home};
-    if (!saved || !session.worthRestoring(saved, fresh)) return undefined;
-    const count = session.saved(saved).length;
+    if (!saved) return undefined;
+    const [first] = saved.tabs;
+    if (saved.tabs.length === 1 && !first.name && !first.colour && !session.worthRestoring(first.layout, fresh)) return undefined;
+    const count = saved.tabs.reduce((sum, {layout}) => sum + session.saved(layout).length, 0);
+    const where = saved.tabs.length > 1 ? ` in ${saved.tabs.length} tabs` : '';
     const wanted = await ask({
         title: 'Restore last session?',
-        text: `${count === 1 ? '1 pane' : `${count} panes`}, with labels and folders. ` +
+        text: `${count === 1 ? '1 pane' : `${count} panes`}${where}, with labels and folders. ` +
             'Programs that were running are not started again.',
         action: 'Restore',
         refuse: 'Start fresh',
@@ -980,14 +1278,23 @@ async function previousLayout(): Promise<Node | undefined> {
         submit: async () => '',
     });
     if (!wanted) return undefined;
-    return restorePanes(saved);
+    const names = numbered(saved.tabs.map(({name}) => name));
+    return {
+        tabs: saved.tabs.map(({layout, colour = ''}, i) => {
+            const root = restorePanes(layout);
+            return {...names[i], colour, root, focused: layoutPanes(root)[0], zoomed: 0};
+        }),
+        active: saved.active,
+    };
 }
 
-root = await previousLayout() ?? freshLayout();
-focused = layoutPanes(root)[0];
+const previous = await previousTabs();
+tabs = previous?.tabs ?? [freshTab()];
+tab = tabs[previous?.active ?? 0];
 render();
-for (const id of layoutPanes(root)) panes.get(id)!.open();
-panes.get(focused)!.focus();
+showSlideshow();
+for (const each of tabs) for (const id of layoutPanes(each.root)) panes.get(id)!.open();
+focusCurrent();
 new ResizeObserver(render).observe(workspace);
 keeping = true;
 setInterval(() => tick().catch(console.warn), 1000);

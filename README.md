@@ -24,6 +24,10 @@
 - Up to three labels a pane, which you can drag left and right, each with its own font, background and animation: blink, marquee, pulse or flicker, at a speed you set.
 - Move a pane to its own window and merge it back, with its shell still running.
 
+**Tabs**
+- Each tab has its own split panes, and shells in other tabs keep running. Double-click a tab to rename it, drag it to move it, and right-click it to give it a colour.
+- A slideshow for a screen or projector switches tabs on a timer, from 3 seconds to an hour. Start it with the ▶ button in the title bar; any other key, or a click on a terminal, stops it. F11 gives full screen.
+
 **AI (off until you turn it on)**
 - Type `@` and press Tab to fill in the name, `@ai` unless you change it, then your question; the answer is printed in the terminal on a shaded background. Esc or Ctrl+C stops it. It cannot run anything. It is off in administrator windows unless you allow it from one.
 - Name it as you like, up to 10 letters, such as `@jarvis`.
@@ -104,6 +108,9 @@ Recli needs 64-bit Windows 10 (1809 or later) or Windows 11, with Microsoft's We
 | Taller / shorter pane | Alt+Shift+Down / Up |
 | Zoom pane | Alt+Shift+Z |
 | Close pane | Ctrl+Shift+W |
+| New tab | Ctrl+Shift+T |
+| Next / previous tab | Ctrl+Tab / Ctrl+Shift+Tab |
+| Start / stop slideshow | Ctrl+Shift+S |
 | Label pane | F2 |
 | Move pane to its own window, or back | Ctrl+Shift+O |
 | History | Ctrl+Shift+H |
@@ -128,7 +135,7 @@ All but the last can be changed under **Settings → Keys**.
 - Administrator windows keep their saved layout apart, where only administrators can change it.
 - Command Prompt reports less than PowerShell, so its history has no success or failure and only approximate times.
 - Suggestions need the standard prompt. Colouring works on full `dir` and `ls` listings, not bare names.
-- Recli cannot be the Windows default terminal, and has no tabs, custom shell profiles or a see-through window.
+- Recli cannot be the Windows default terminal, and has no custom shell profiles or a see-through window.
 
 ## Build
 

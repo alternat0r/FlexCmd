@@ -77,6 +77,9 @@ func (a *App) RememberLabelPosition(position string) error {
 // RememberEffect saves whether the retro effect is on.
 func (a *App) RememberEffect(effect bool) error { return remember("effect", effect) }
 
+// RememberSlideSeconds saves how long the slideshow shows each tab.
+func (a *App) RememberSlideSeconds(seconds int) error { return remember("slideSeconds", seconds) }
+
 // RememberCRT saves whether the CRT screen effect is on.
 func (a *App) RememberCRT(on bool) error { return remember("crt", on) }
 

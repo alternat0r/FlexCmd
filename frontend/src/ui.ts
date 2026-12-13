@@ -145,35 +145,8 @@ export interface Choice {
 export function menu(trigger: HTMLButtonElement, choices: () => Choice[], choose: (value: string) => void) {
     trigger.setAttribute('aria-haspopup', 'listbox');
     const show = () => {
-        if (trigger.getAttribute('aria-expanded') === 'true') {
-            closePopover();
-            return;
-        }
-        const list = make('div', 'menu');
-        list.setAttribute('role', 'listbox');
-        const items = choices().map(choice => {
-            const item = button(choice.separated ? 'separated' : '');
-            item.setAttribute('role', 'option');
-            item.setAttribute('aria-selected', String(!!choice.checked));
-            const label = make('span', 'text', choice.label);
-            if (choice.font) label.style.fontFamily = `"${choice.font}", monospace`;
-            item.append(choice.icon ?? make('span', 'icon'), label, make('span', 'tick', choice.checked ? '✓' : ''));
-            item.addEventListener('click', () => {
-                handle.close(true);
-                choose(choice.value);
-            });
-            list.append(item);
-            return item;
-        });
-        const handle = popover(trigger, list);
-        list.addEventListener('keydown', event => {
-            const at = items.indexOf(list.ownerDocument.activeElement as HTMLButtonElement);
-            const next = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1}[event.key];
-            if (next === undefined) return;
-            event.preventDefault();
-            items[(next + items.length) % items.length].focus();
-        });
-        (items.find(item => item.getAttribute('aria-selected') === 'true') ?? items[0])?.focus();
+        if (trigger.getAttribute('aria-expanded') === 'true') closePopover();
+        else openMenu(trigger, choices(), choose);
     };
     trigger.addEventListener('click', show);
     trigger.addEventListener('keydown', event => {
@@ -181,6 +154,36 @@ export function menu(trigger: HTMLButtonElement, choices: () => Choice[], choose
         event.preventDefault();
         show();
     });
+}
+
+// openMenu shows a list by anything, as menu does by a button. closed runs when
+// it goes, before what was chosen.
+export function openMenu(anchor: HTMLElement, choices: Choice[], choose: (value: string) => void, closed?: () => void) {
+    const list = make('div', 'menu');
+    list.setAttribute('role', 'listbox');
+    const items = choices.map(choice => {
+        const item = button(choice.separated ? 'separated' : '');
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', String(!!choice.checked));
+        const label = make('span', 'text', choice.label);
+        if (choice.font) label.style.fontFamily = `"${choice.font}", monospace`;
+        item.append(choice.icon ?? make('span', 'icon'), label, make('span', 'tick', choice.checked ? '✓' : ''));
+        item.addEventListener('click', () => {
+            handle.close(true);
+            choose(choice.value);
+        });
+        list.append(item);
+        return item;
+    });
+    const handle = popover(anchor, list, closed);
+    list.addEventListener('keydown', event => {
+        const at = items.indexOf(list.ownerDocument.activeElement as HTMLButtonElement);
+        const next = {ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1}[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        items[(next + items.length) % items.length].focus();
+    });
+    (items.find(item => item.getAttribute('aria-selected') === 'true') ?? items[0])?.focus();
 }
 
 // selectField is a drop-down for forms: it shows the current choice.
@@ -214,6 +217,68 @@ const palette = [
     '#ff8833', '#ffee33', '#aaff33', '#33ffcc', '#abf7ab', '#ffc0cb', '#c0c0c0', '#808080',
 ];
 
+// openPicker opens the colour picker by anything. preview runs on every change,
+// and closed once when it goes, told whether the colour was changed.
+export function openPicker(anchor: HTMLElement, initial: string, preview: (colour: string) => void,
+    closed: (changed: boolean, colour: string) => void) {
+    let value = initial;
+    const content = make('div', 'picker');
+    const hex = make('input', 'hex');
+    Object.assign(hex, {type: 'text', maxLength: 7, spellcheck: false, ariaLabel: 'Colour code'});
+    let hsl: Hsl = toHsl(value);
+
+    const slider = (name: string, key: keyof Hsl, max: number) => {
+        const line = make('label', '', '');
+        const input = make('input', key);
+        Object.assign(input, {type: 'range', min: '0', max: String(max)});
+        input.addEventListener('input', () => {
+            hsl = {...hsl, [key]: Number(input.value)};
+            use(toHex(hsl), input);
+        });
+        line.append(make('span', '', name), input);
+        content.append(line);
+        return {input, key};
+    };
+    // use takes a new colour and brings the other controls into step.
+    const use = (colour: string, source?: HTMLElement) => {
+        value = colour;
+        if (source === hex || !source) hsl = toHsl(colour);
+        if (source !== hex) hex.value = colour;
+        for (const {input, key} of sliders) if (input !== source) input.value = String(hsl[key]);
+        content.style.setProperty('--hue', String(hsl.h));
+        content.style.setProperty('--picked', colour);
+        preview(colour);
+    };
+
+    const grid = make('div', 'palette');
+    for (const colour of palette) {
+        const cell = button('swatch');
+        cell.style.setProperty('--swatch', colour);
+        tip(cell, colour);
+        cell.addEventListener('click', () => {
+            use(colour);
+            handle.close(true);
+        });
+        grid.append(cell);
+    }
+    content.append(grid);
+    const sliders = [slider('Hue', 'h', 360), slider('Strength', 's', 100), slider('Light', 'l', 100)];
+    hex.addEventListener('input', () => {
+        if (isHex(hex.value)) use(hex.value.toLowerCase(), hex);
+    });
+    hex.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            handle.close(true);
+        }
+    });
+    content.append(textField(hex, 'colour'));
+    use(value);
+    const handle = popover(anchor, content, () => closed(value !== initial, value));
+    hex.focus();
+    hex.select();
+}
+
 // colorField is a swatch that opens the picker. preview runs on every change,
 // commit once with the final colour when the picker closes.
 export function colorField(initial: string, preview: (colour: string) => void, commit: (colour: string) => void) {
@@ -227,65 +292,13 @@ export function colorField(initial: string, preview: (colour: string) => void, c
             closePopover();
             return;
         }
-        const before = value;
-        const content = make('div', 'picker');
-        const hex = make('input', 'hex');
-        Object.assign(hex, {type: 'text', maxLength: 7, spellcheck: false, ariaLabel: 'Colour code'});
-        let hsl: Hsl = toHsl(value);
-
-        const slider = (name: string, key: keyof Hsl, max: number) => {
-            const line = make('label', '', '');
-            const input = make('input', key);
-            Object.assign(input, {type: 'range', min: '0', max: String(max)});
-            input.addEventListener('input', () => {
-                hsl = {...hsl, [key]: Number(input.value)};
-                use(toHex(hsl), input);
-            });
-            line.append(make('span', '', name), input);
-            content.append(line);
-            return {input, key};
-        };
-        // use takes a new colour and brings the other controls into step.
-        const use = (colour: string, source?: HTMLElement) => {
+        openPicker(element, value, colour => {
             value = colour;
-            if (source === hex || !source) hsl = toHsl(colour);
-            if (source !== hex) hex.value = colour;
-            for (const {input, key} of sliders) if (input !== source) input.value = String(hsl[key]);
-            content.style.setProperty('--hue', String(hsl.h));
-            content.style.setProperty('--picked', colour);
             show();
             preview(colour);
-        };
-
-        const grid = make('div', 'palette');
-        for (const colour of palette) {
-            const cell = button('swatch');
-            cell.style.setProperty('--swatch', colour);
-            tip(cell, colour);
-            cell.addEventListener('click', () => {
-                use(colour);
-                handle.close(true);
-            });
-            grid.append(cell);
-        }
-        content.append(grid);
-        const sliders = [slider('Hue', 'h', 360), slider('Strength', 's', 100), slider('Light', 'l', 100)];
-        hex.addEventListener('input', () => {
-            if (isHex(hex.value)) use(hex.value.toLowerCase(), hex);
+        }, changed => {
+            if (changed) commit(value);
         });
-        hex.addEventListener('keydown', event => {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                handle.close(true);
-            }
-        });
-        content.append(textField(hex, 'colour'));
-        use(value);
-        const handle = popover(element, content, () => {
-            if (value !== before) commit(value);
-        });
-        hex.focus();
-        hex.select();
     });
 
     return {

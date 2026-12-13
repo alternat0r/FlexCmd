@@ -250,6 +250,7 @@ export namespace settings {
 	    typingSound: boolean;
 	    typingVolume: number;
 	    outputEffect: string;
+	    slideSeconds: number;
 	    launchMode: string;
 	    windowSize: string;
 	    alwaysOnTop: boolean;
@@ -326,6 +327,7 @@ export namespace settings {
 	        this.typingSound = source["typingSound"];
 	        this.typingVolume = source["typingVolume"];
 	        this.outputEffect = source["outputEffect"];
+	        this.slideSeconds = source["slideSeconds"];
 	        this.launchMode = source["launchMode"];
 	        this.windowSize = source["windowSize"];
 	        this.alwaysOnTop = source["alwaysOnTop"];

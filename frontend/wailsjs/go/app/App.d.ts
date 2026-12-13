@@ -92,6 +92,8 @@ export function RememberLabelPosition(arg1:string):Promise<void>;
 
 export function RememberShell(arg1:string):Promise<void>;
 
+export function RememberSlideSeconds(arg1:number):Promise<void>;
+
 export function Resize(arg1:number,arg2:number,arg3:number):Promise<void>;
 
 export function RestartAsAdministrator(arg1:string,arg2:string):Promise<boolean>;

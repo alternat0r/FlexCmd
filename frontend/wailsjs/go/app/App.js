@@ -170,6 +170,10 @@ export function RememberShell(arg1) {
   return window['go']['app']['App']['RememberShell'](arg1);
 }
 
+export function RememberSlideSeconds(arg1) {
+  return window['go']['app']['App']['RememberSlideSeconds'](arg1);
+}
+
 export function Resize(arg1, arg2, arg3) {
   return window['go']['app']['App']['Resize'](arg1, arg2, arg3);
 }

@@ -80,6 +80,9 @@ type Settings struct {
 	// OutputEffect animates what commands print: "off", "typing" or "decode".
 	OutputEffect string `json:"outputEffect"`
 
+	// SlideSeconds is how long the slideshow shows each tab.
+	SlideSeconds int `json:"slideSeconds"`
+
 	// The rest follow Windows Terminal's settings of the same kind.
 	LaunchMode  string `json:"launchMode"`  // "windowed", "maximized" or "fullscreen"
 	WindowSize  string `json:"windowSize"`  // "small", "normal", "large" or "huge"
@@ -123,6 +126,7 @@ func Default() Settings {
 		RestoreSession: true,
 		Banner:         true,
 		OutputEffect:   "off",
+		SlideSeconds:   10,
 
 		AIName: "ai",
 
@@ -197,6 +201,12 @@ func Default() Settings {
 			"broadcast":  "Ctrl+Shift+B",
 			"palette":    "Ctrl+Shift+P",
 			"popout":     "Ctrl+Shift+O",
+
+			"newTab":      "Ctrl+Shift+T",
+			"closeTab":    "",
+			"nextTab":     "Ctrl+Tab",
+			"previousTab": "Ctrl+Shift+Tab",
+			"slideshow":   "Ctrl+Shift+S",
 
 			"fontBigger":  "Ctrl+Plus",
 			"fontSmaller": "Ctrl+Minus",
@@ -308,6 +318,7 @@ func Parse(data []byte) (Settings, error) {
 	number("padding", &s.Padding, d.Padding, 0, 32)
 	number("wallpaperOpacity", &s.WallpaperOpacity, d.WallpaperOpacity, 5, 90)
 	number("typingVolume", &s.TypingVolume, d.TypingVolume, 0, 100)
+	number("slideSeconds", &s.SlideSeconds, d.SlideSeconds, 3, 3600)
 	number("scrollback", &s.Scrollback, d.Scrollback, 100, 100000)
 	if s.LineHeight < 1 || s.LineHeight > 2 {
 		problems = append(problems, "lineHeight must be from 1 to 2")
