@@ -86,7 +86,7 @@ export function classify(line: string): Span[] {
 }
 
 // Programs that draw their own screen, chat and code among it, in the colours
-// they choose. Recli's colouring keeps out of their way.
+// they choose. FlexCmd's colouring keeps out of their way.
 const selfColoured = new Set(['claude', 'claude-code', 'codex', 'gemini', 'gemini-cli', 'aider', 'opencode', 'copilot']);
 
 // coloursItself says whether a command line starts one of them.

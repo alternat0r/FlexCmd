@@ -15,8 +15,8 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"recli/internal/ai"
-	"recli/internal/settings"
+	"flexcmd/internal/ai"
+	"flexcmd/internal/settings"
 )
 
 // The key for the AI server is kept in the settings file, encrypted together
@@ -111,7 +111,7 @@ func newAIFile() string {
 	if _, err := rand.Read(name); err != nil {
 		return ""
 	}
-	return filepath.ToSlash(filepath.Join(folder, "recli-ai-"+hex.EncodeToString(name)))
+	return filepath.ToSlash(filepath.Join(folder, "flexcmd-ai-"+hex.EncodeToString(name)))
 }
 
 func (a *App) aiFile(session int) string {

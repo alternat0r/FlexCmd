@@ -5,7 +5,7 @@ import "testing"
 // Uses the real registry, under a name of its own that it removes again.
 func TestAutoStart(t *testing.T) {
 	old := startName
-	startName = "Recli-test"
+	startName = "FlexCmd-test"
 	defer func() { startName = old }()
 	defer SetAutoStart(false)
 

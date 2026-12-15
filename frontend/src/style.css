@@ -435,7 +435,7 @@ header input[type="color"] {
     cursor: row-resize;
 }
 
-/* Recli's own controls: lists, switches, sliders, text boxes and colours.
+/* FlexCmd's own controls: lists, switches, sliders, text boxes and colours.
    They take --screen and --phosphor from the pane they belong to. */
 .popover,
 .panel,
@@ -941,7 +941,7 @@ input:disabled {
     scrollbar-color: var(--line) transparent;
 }
 
-/* "Close Recli?", over everything else. */
+/* "Close FlexCmd?", over everything else. */
 .settings.quit {
     z-index: 55;
 }
@@ -1045,7 +1045,7 @@ input:disabled {
     color: var(--screen);
 }
 
-/* Recli has its own button for showing a password. */
+/* FlexCmd has its own button for showing a password. */
 .field input::-ms-reveal {
     display: none;
 }
@@ -1568,7 +1568,7 @@ body.popout {
     min-width: 0;
 }
 
-/* Recli's own hover messages. */
+/* FlexCmd's own hover messages. */
 .tooltip {
     position: fixed;
     z-index: 100;
@@ -2305,7 +2305,7 @@ body.broadcasting .pane:not(.popped)::after {
     background: color-mix(in srgb, var(--phosphor) 6%, var(--screen));
 }
 
-/* About Recli. */
+/* About FlexCmd. */
 .settings.about .box {
     width: 440px;
     padding: 22px 24px 14px;

@@ -54,7 +54,7 @@ const slideshow = new Slideshow(() => advance());
 
 // What the status bars show.
 let stats = {cpu: -1, gpu: -1, memoryFree: 0, memoryTotal: 0, uptime: 0};
-let typedHere = 0; // since Recli started
+let typedHere = 0; // since FlexCmd started
 let typedEver = 0;
 const windowBar = new StatusBar();
 windowBar.element.id = 'statusbar';
@@ -90,7 +90,7 @@ const tabStrip = new TabStrip({
     move: (from, to) => moveTab(from, to),
     menu: (at, anchor) => tabMenu(tabs[at], anchor),
 });
-const offerUpdate = titleBar(admin ? 'Recli (Administrator)' : 'Recli', tabStrip.element, [slidesButton, layoutsButton], () => openHistory(),
+const offerUpdate = titleBar(admin ? 'FlexCmd (Administrator)' : 'FlexCmd', tabStrip.element, [slidesButton, layoutsButton], () => openHistory(),
     () => openSettings().catch(report), () => installUpdate().catch(report), () => about(),
     admin ? undefined : () => restartAsAdministrator());
 
@@ -103,7 +103,7 @@ async function findUpdate(): Promise<string> {
     const found = await CheckForUpdate();
     newer = found.version ? found : undefined;
     offerUpdate(found.version);
-    return found.version ? `Version ${found.version} is available: use the button in the title bar.` : 'Recli is up to date.';
+    return found.version ? `Version ${found.version} is available: use the button in the title bar.` : 'FlexCmd is up to date.';
 }
 
 async function installUpdate() {
@@ -111,8 +111,8 @@ async function installUpdate() {
     const locked = await HasClosePassword();
     saveSession();
     await ask({
-        title: `Install Recli ${newer.version}?`,
-        text: `${plainNotes(newer.notes) ? `${plainNotes(newer.notes)}\n\n` : ''}Recli will close and what runs in its panes will end. ` +
+        title: `Install FlexCmd ${newer.version}?`,
+        text: `${plainNotes(newer.notes) ? `${plainNotes(newer.notes)}\n\n` : ''}FlexCmd will close and what runs in its panes will end. ` +
             'The new version then takes its place.',
         action: 'Download and install',
         fields: locked ? ['Password'] : [],
@@ -713,7 +713,7 @@ function sendOut(id: number, size?: Rect) {
     const popout = popOut(pane.element, {
         id,
         own: ownWindows,
-        title: `Recli: ${pane.title()}`,
+        title: `FlexCmd: ${pane.title()}`,
         width: Math.max(rect.width, 640),
         height: Math.max(rect.height, 400),
         keydown: event => popoutShortcut(id, event),
@@ -971,9 +971,9 @@ function paletteCommands(): Command[] {
         add('Open an administrator window', () => StartAsAdministrator(pane.shell).catch(report));
         add('Restart as administrator…', restartAsAdministrator);
     }
-    if (newer) add(`Install Recli ${newer.version}`, () => installUpdate().catch(report));
+    if (newer) add(`Install FlexCmd ${newer.version}`, () => installUpdate().catch(report));
     add('Show the tutorial', showTutorial);
-    add('About Recli', about);
+    add('About FlexCmd', about);
     return list;
 }
 
@@ -1111,7 +1111,7 @@ async function apply(next: models.Settings) {
 }
 
 // The layout is saved as it changes, so that it is there to offer again even
-// after Recli was ended without warning. Not before the question at start has
+// after FlexCmd was ended without warning. Not before the question at start has
 // been answered, or the old one would be lost.
 let keeping = false;
 let lastSession = '';

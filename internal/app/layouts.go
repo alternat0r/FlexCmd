@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"recli/internal/desktop"
-	"recli/internal/settings"
+	"flexcmd/internal/desktop"
+	"flexcmd/internal/settings"
 )
 
 // Layouts saved under a name. The web side makes sense of them; here they are

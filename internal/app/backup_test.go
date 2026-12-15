@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"recli/internal/settings"
+	"flexcmd/internal/settings"
 )
 
 func TestABackupComesBackAsItWas(t *testing.T) {
@@ -27,7 +27,7 @@ func TestABackupComesBackAsItWas(t *testing.T) {
 }
 
 func TestABackupFromElsewhereCannotReachOtherComputers(t *testing.T) {
-	read, err := readBackup([]byte(`{"recli":1,
+	read, err := readBackup([]byte(`{"flexcmd":1,
 		"settings":{"startFolder":"\\\\evil\\share","wallpaperFile":"//evil/x.jpg","fontSize":999},
 		"layouts":[{"layout":{"first":{"pane":{"folder":"\\\\evil\\a"}},"second":{"pane":{"Folder":"\\\\wsl.localhost\\U\\home"}}}}]}`))
 	if err != nil {
@@ -37,7 +37,7 @@ func TestABackupFromElsewhereCannotReachOtherComputers(t *testing.T) {
 		!strings.Contains(read.Layouts, "wsl.localhost") || read.Settings.FontSize != settings.Default().FontSize || read.Problem == "" {
 		t.Errorf("got %+v", read)
 	}
-	for _, bad := range []string{"", "[]", `{"recli":2,"settings":{}}`, `{"shell":"cmd"}`} {
+	for _, bad := range []string{"", "[]", `{"flexcmd":2,"settings":{}}`, `{"shell":"cmd"}`} {
 		if _, err := readBackup([]byte(bad)); err == nil {
 			t.Errorf("%q was accepted", bad)
 		}

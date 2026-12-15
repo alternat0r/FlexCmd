@@ -5,10 +5,10 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"recli/internal/desktop"
-	"recli/internal/pty"
-	"recli/internal/settings"
-	"recli/internal/shell"
+	"flexcmd/internal/desktop"
+	"flexcmd/internal/pty"
+	"flexcmd/internal/settings"
+	"flexcmd/internal/shell"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -34,7 +34,7 @@ func (a *App) Preferences() Preferences {
 	p.Shells = shell.Available(p.Admin)
 	p.Home, _ = os.UserHomeDir()
 	p.WindowsBuild = windows.RtlGetVersion().BuildNumber
-	// Recli's own pseudo console behaves as a recent Windows' does, which tells
+	// FlexCmd's own pseudo console behaves as a recent Windows' does, which tells
 	// the terminal to rearrange its lines when the size changes.
 	if pty.Bundled() {
 		p.WindowsBuild = max(p.WindowsBuild, 22000)

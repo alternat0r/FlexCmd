@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 
-	"recli/internal/settings"
+	"flexcmd/internal/settings"
 )
 
-// The close password keeps someone else from closing Recli. It is not security
+// The close password keeps someone else from closing FlexCmd. It is not security
 // against a determined person: ending the process or editing the settings file
 // gets round it.
 

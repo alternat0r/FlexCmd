@@ -1,4 +1,4 @@
-# Recli: Reincarnate Command Line Interface
+# FlexCmd: Flexible Cmd
 
 Draft v0.3, 2026-12-10. All five milestones are built.
 
@@ -89,7 +89,7 @@ The Go side owns the processes. The web side owns the layout, labels and drawing
 
 ## 8. Decisions
 
-- Recli is a new app.
+- FlexCmd is a new app.
 - Default colour is green; amber and white are user choices.
 - No Rust. The language is Go.
 

@@ -36,5 +36,5 @@ desktop.ini
 *.bak
 *.bundle
 
-# Microsoft's console component, built into Recli (see internal/conpty).
+# Microsoft's console component, built into FlexCmd (see internal/conpty).
 !/internal/conpty/files/*

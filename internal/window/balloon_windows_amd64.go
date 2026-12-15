@@ -1,6 +1,6 @@
 package window
 
-// The note by the clock that says where Recli went. It is a window of its own,
+// The note by the clock that says where FlexCmd went. It is a window of its own,
 // drawn here, on the tray's thread. It never takes the keyboard: it fades in,
 // waits while the pointer is on it, and goes by itself.
 
@@ -8,13 +8,13 @@ import (
 	"strings"
 	"unsafe"
 
-	"recli/internal/settings"
+	"flexcmd/internal/settings"
 
 	"golang.org/x/sys/windows"
 )
 
 const (
-	balloonClass = "RecliBalloon"
+	balloonClass = "FlexCmdBalloon"
 	balloonShown = 6000 // milliseconds
 	balloonTick  = 40
 	// Sizes as the page would measure them, before the screen's scaling.
@@ -93,7 +93,7 @@ func showBalloon() {
 		chosen, _ = settings.Load(path)
 	}
 	balloon.tone, balloon.back = balloonColours(chosen.Colour)
-	balloon.title = "Recli is still running"
+	balloon.title = "FlexCmd is still running"
 	balloon.message = "Minimised to the system tray. Click here or the tray icon to return."
 	balloon.age, balloon.alpha = 0, 0
 

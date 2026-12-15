@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"recli/internal/pty"
+	"flexcmd/internal/pty"
 )
 
 // Runs a real Command Prompt: whatever follows the AI's name on the line, none

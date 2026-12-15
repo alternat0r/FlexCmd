@@ -50,7 +50,7 @@ export function recent(lines: string[]): string {
 
 // instructions tells the AI where it is.
 export function instructions(name: string, shell: string, screen?: {folder: string; text: string}): string {
-    let text = `You are ${name}, a helper inside Recli, a terminal for Windows. The user's shell is ${shell}. ` +
+    let text = `You are ${name}, a helper inside FlexCmd, a terminal for Windows. The user's shell is ${shell}. ` +
         'Answer briefly, in plain text. Put commands for the user to run in fenced code blocks. ' +
         'You cannot run anything yourself.';
     if (screen) {

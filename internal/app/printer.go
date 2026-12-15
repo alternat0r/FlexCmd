@@ -11,9 +11,9 @@ import (
 )
 
 // Command Prompt has no key that can be made to print an answer, so there the
-// AI's name is a macro that runs Recli like this:
+// AI's name is a macro that runs FlexCmd like this:
 //
-//	recli --print-answer <file> <token>
+//	flexcmd --print-answer <file> <token>
 //
 // It prints the file, as it is written, into the console it was started from.
 const printAnswer = "--print-answer"
@@ -27,7 +27,7 @@ func printMacro(exe, file, token string) string {
 // printFile writes the answer to show as it arrives, up to its end mark.
 func printFile(file, token string, show func(string), patience time.Duration) {
 	// Only a file of answers, so that this is no way to put another on a screen.
-	if !strings.HasPrefix(filepath.Base(file), "recli-ai-") {
+	if !strings.HasPrefix(filepath.Base(file), "flexcmd-ai-") {
 		return
 	}
 	show("\x1b]7777;" + token + ";ai\x1b\\")

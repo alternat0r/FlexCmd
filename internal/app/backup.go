@@ -9,15 +9,16 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"recli/internal/links"
-	"recli/internal/settings"
+	"flexcmd/internal/links"
+	"flexcmd/internal/settings"
 )
 
 // A backup is the settings, the banner among them, and the saved layouts, in one
 // file to take to another computer. The close password and the AI server, with
 // its key, are left out.
 type backup struct {
-	Recli    int             `json:"recli"` // the version of this format
+	FlexCmd  int             `json:"flexcmd"`         // the version of this format
+	Recli    int             `json:"recli,omitempty"` // the same, in a backup made under the old name
 	Settings json.RawMessage `json:"settings"`
 	Layouts  json.RawMessage `json:"layouts,omitempty"`
 }
@@ -29,13 +30,13 @@ type Imported struct {
 	Problem  string            `json:"problem"` // what had to be left at its default
 }
 
-var backupFiles = []runtime.FileFilter{{DisplayName: "Recli settings (*.json)", Pattern: "*.json"}}
+var backupFiles = []runtime.FileFilter{{DisplayName: "FlexCmd settings (*.json)", Pattern: "*.json"}}
 
 // ExportSettings writes a backup where the user says. It gives that path, or ""
 // if they changed their mind.
 func (a *App) ExportSettings() (string, error) {
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-		Title: "Export settings", DefaultFilename: "recli-settings.json", Filters: backupFiles,
+		Title: "Export settings", DefaultFilename: "flexcmd-settings.json", Filters: backupFiles,
 	})
 	if err != nil || path == "" {
 		return "", err
@@ -63,7 +64,7 @@ func (a *App) ImportSettings() (*Imported, error) {
 		return nil, err
 	}
 	if info.Size() > 4<<20 {
-		return nil, errors.New("that file is too large to be a Recli backup")
+		return nil, errors.New("that file is too large to be a FlexCmd backup")
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -86,7 +87,7 @@ func makeBackup(current settings.Settings, layouts string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	file := backup{Recli: 1, Settings: data}
+	file := backup{FlexCmd: 1, Settings: data}
 	if json.Valid([]byte(layouts)) {
 		file.Layouts = json.RawMessage(layouts)
 	}
@@ -98,8 +99,8 @@ func makeBackup(current settings.Settings, layouts string) ([]byte, error) {
 // be someone else's.
 func readBackup(data []byte) (*Imported, error) {
 	var file backup
-	if err := json.Unmarshal([]byte(strings.TrimPrefix(string(data), "\ufeff")), &file); err != nil || file.Recli != 1 || len(file.Settings) == 0 {
-		return nil, errors.New("that is not a Recli backup")
+	if err := json.Unmarshal([]byte(strings.TrimPrefix(string(data), "\ufeff")), &file); err != nil || max(file.FlexCmd, file.Recli) != 1 || len(file.Settings) == 0 {
+		return nil, errors.New("that is not a FlexCmd backup")
 	}
 	next, problem := settings.Parse(file.Settings)
 	read := &Imported{Settings: next}

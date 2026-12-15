@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"recli/internal/pty"
+	"flexcmd/internal/pty"
 )
 
-// Runs real shells, unseen: pressing Recli's key must say it was taken up, print
+// Runs real shells, unseen: pressing FlexCmd's key must say it was taken up, print
 // the answer's file as it grows, and leave the shell ready for the next command.
 func TestShellsPrintAnswers(t *testing.T) {
 	for _, shell := range []string{"powershell", "gitbash", "wsl"} {
@@ -32,7 +32,7 @@ func TestShellsPrintAnswers(t *testing.T) {
 			} else {
 				env = append(env, "HISTFILE=/dev/null")
 			}
-			session, err := pty.Start(path, os.TempDir(), 120, 30, append(env, "RECLI_AI="+answers), args...)
+			session, err := pty.Start(path, os.TempDir(), 120, 30, append(env, "FLEXCMD_AI="+answers), args...)
 			if err != nil {
 				t.Fatal(err)
 			}

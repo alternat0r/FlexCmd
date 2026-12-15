@@ -1,5 +1,5 @@
 // Where in a line a file or folder might be named. Whether one is really there is
-// for Recli itself to say. No DOM code, so it can be tested alone.
+// for FlexCmd itself to say. No DOM code, so it can be tested alone.
 
 export interface Piece {
     at: number; // where it starts in the line

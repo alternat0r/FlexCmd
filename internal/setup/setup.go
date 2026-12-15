@@ -19,16 +19,16 @@ import (
 
 // The name Windows lists it under, which is what the earlier installer used, so
 // that installing over one of its copies leaves a single entry.
-const uninstallKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RecliRecli`
+const uninstallKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\FlexCmd`
 
-// Folder is where Recli is installed: Program Files, which ordinary programs
-// cannot change, as Recli may be run as administrator.
+// Folder is where FlexCmd is installed: Program Files, which ordinary programs
+// cannot change, as FlexCmd may be run as administrator.
 func Folder() (string, error) {
 	programs, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFilesX64, 0)
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(programs, "Recli"), nil
+	return filepath.Join(programs, "FlexCmd"), nil
 }
 
 // Installed says whether exe is the installed copy.
@@ -37,7 +37,7 @@ func Installed(exe string) bool {
 	return err == nil && Same(exe, filepath.Join(dir, exeName))
 }
 
-// shortcuts are where Recli can be started from: the Start menu and desktop of
+// shortcuts are where FlexCmd can be started from: the Start menu and desktop of
 // everyone on this computer.
 func shortcuts() ([]string, error) {
 	var paths []string
@@ -46,7 +46,7 @@ func shortcuts() ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		paths = append(paths, filepath.Join(dir, "Recli.lnk"))
+		paths = append(paths, filepath.Join(dir, "FlexCmd.lnk"))
 	}
 	return paths, nil
 }
@@ -85,7 +85,7 @@ func shortcut(path, target string) error {
 	return err
 }
 
-// register lists Recli under the installed apps in root, so that it can be
+// register lists FlexCmd under the installed apps in root, so that it can be
 // removed from there.
 func register(root registry.Key, key, dir, version string, size int64) error {
 	entry, _, err := registry.CreateKey(root, key, registry.SET_VALUE|registry.WOW64_64KEY)
@@ -96,9 +96,9 @@ func register(root registry.Key, key, dir, version string, size int64) error {
 	exe := filepath.Join(dir, exeName)
 	var failed []error
 	for name, value := range map[string]string{
-		"DisplayName":          "Recli",
+		"DisplayName":          "FlexCmd",
 		"DisplayVersion":       version,
-		"Publisher":            "Recli",
+		"Publisher":            "FlexCmd",
 		"DisplayIcon":          exe,
 		"InstallLocation":      dir,
 		"UninstallString":      `"` + exe + `" --uninstall`,
@@ -144,21 +144,25 @@ func Install(source, version string, licence []byte) error {
 	if err != nil {
 		return err
 	}
-	return register(registry.LOCAL_MACHINE, uninstallKey, dir, version, info.Size())
+	if err := register(registry.LOCAL_MACHINE, uninstallKey, dir, version, info.Size()); err != nil {
+		return err
+	}
+	removeOldInstall() // last, so that a failure above leaves Recli working
+	return nil
 }
 
-// mine are the entries Recli makes for the one using it, when asked to.
+// mine are the entries FlexCmd makes for the one using it, when asked to.
 var mine = []string{
-	`Software\Classes\Directory\shell\Recli\command`,
-	`Software\Classes\Directory\shell\Recli`,
-	`Software\Classes\Directory\Background\shell\Recli\command`,
-	`Software\Classes\Directory\Background\shell\Recli`,
-	`Software\Classes\Drive\shell\Recli\command`,
-	`Software\Classes\Drive\shell\Recli`,
-	`Software\Microsoft\Windows\CurrentVersion\App Paths\recli.exe`,
+	`Software\Classes\Directory\shell\FlexCmd\command`,
+	`Software\Classes\Directory\shell\FlexCmd`,
+	`Software\Classes\Directory\Background\shell\FlexCmd\command`,
+	`Software\Classes\Directory\Background\shell\FlexCmd`,
+	`Software\Classes\Drive\shell\FlexCmd\command`,
+	`Software\Classes\Drive\shell\FlexCmd`,
+	`Software\Microsoft\Windows\CurrentVersion\App Paths\flexcmd.exe`,
 }
 
-// Uninstall takes Recli off the computer. Settings and history stay. It needs to
+// Uninstall takes FlexCmd off the computer. Settings and history stay. It needs to
 // be run as administrator. The returned function deletes the program if it is
 // the one running; call it just before ending.
 func Uninstall(running string) (finish func() error, err error) {
@@ -173,7 +177,7 @@ func Uninstall(running string) (finish func() error, err error) {
 	for _, path := range paths {
 		os.Remove(path)
 	}
-	for _, key := range []string{uninstallKey, `SOFTWARE\Recli\Sessions`, `SOFTWARE\Recli\Layouts`, `SOFTWARE\Recli\AI`, `SOFTWARE\Recli`} {
+	for _, key := range []string{uninstallKey, `SOFTWARE\FlexCmd\Sessions`, `SOFTWARE\FlexCmd\Layouts`, `SOFTWARE\FlexCmd\AI`, `SOFTWARE\FlexCmd`} {
 		registry.DeleteKey(registry.LOCAL_MACHINE, key) // not all need be there
 	}
 	for _, key := range mine {
@@ -182,7 +186,7 @@ func Uninstall(running string) (finish func() error, err error) {
 	for _, key := range []string{`Software\Microsoft\Windows\CurrentVersion\Run`,
 		`Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`} {
 		if run, err := registry.OpenKey(registry.CURRENT_USER, key, registry.SET_VALUE); err == nil {
-			run.DeleteValue("Recli")
+			run.DeleteValue("FlexCmd")
 			run.Close()
 		}
 	}
@@ -192,7 +196,7 @@ func Uninstall(running string) (finish func() error, err error) {
 	}
 	// Copies of the console component unpacked for runs that were not installed.
 	if local, err := os.UserCacheDir(); err == nil {
-		left, _ := filepath.Glob(filepath.Join(local, "Recli", "conpty-*"))
+		left, _ := filepath.Glob(filepath.Join(local, "FlexCmd", "conpty-*"))
 		for _, path := range left {
 			os.RemoveAll(path)
 		}

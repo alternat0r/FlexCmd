@@ -1,6 +1,6 @@
 package desktop
 
-// "Open in Recli" when a folder is right-clicked, and "recli" in the Run box.
+// "Open in FlexCmd" when a folder is right-clicked, and "flexcmd" in the Run box.
 // Both are entries of the user's own in the registry, so they need no
 // administrator rights, and the registry is the only record of them.
 
@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	verbName    = "Recli" // the tests use others
-	appPathName = "recli.exe"
+	verbName    = "FlexCmd" // the tests use others
+	appPathName = "flexcmd.exe"
 )
 
 const (
@@ -32,7 +32,7 @@ func menuKey(place string) string { return classesKey + place + `\shell\` + verb
 // keeps a drive's final backslash from swallowing the closing quote.
 func menuCommand(exe string) string { return `"` + exe + `" -d "%V\."` }
 
-// InExplorer reports whether this Recli is in the menu.
+// InExplorer reports whether this FlexCmd is in the menu.
 func InExplorer() bool {
 	exe, err := os.Executable()
 	if err != nil {
@@ -47,7 +47,7 @@ func InExplorer() bool {
 	return err == nil && strings.EqualFold(value, menuCommand(exe))
 }
 
-// SetInExplorer puts Recli in the menu and the Run box, or takes it out.
+// SetInExplorer puts FlexCmd in the menu and the Run box, or takes it out.
 func SetInExplorer(on bool) error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -74,7 +74,7 @@ func SetInExplorer(on bool) error {
 		return nil
 	}
 	for _, place := range menuPlaces {
-		if err := set(menuKey(place), map[string]string{"": "Open in Recli", "Icon": `"` + exe + `",0`}); err != nil {
+		if err := set(menuKey(place), map[string]string{"": "Open in FlexCmd", "Icon": `"` + exe + `",0`}); err != nil {
 			return err
 		}
 		if err := set(menuKey(place)+`\command`, map[string]string{"": menuCommand(exe)}); err != nil {
@@ -93,7 +93,7 @@ func remove(path string) error {
 	return err
 }
 
-// OpenFolder reads the folder Recli was asked to open: "-d folder", or a folder
+// OpenFolder reads the folder FlexCmd was asked to open: "-d folder", or a folder
 // by itself. It is "" if there is none or it is not a folder.
 func OpenFolder(args []string) string {
 	for i := 0; i < len(args); i++ {

@@ -12,13 +12,13 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
-	"recli/internal/ai"
-	"recli/internal/desktop"
-	"recli/internal/settings"
+	"flexcmd/internal/ai"
+	"flexcmd/internal/desktop"
+	"flexcmd/internal/settings"
 )
 
 func TestAnAdministratorWindowTrustsOnlyWhatAnAdministratorAllowed(t *testing.T) {
-	store := desktop.SessionStore{Root: registry.CURRENT_USER, Path: `Software\Recli-test-ai`}
+	store := desktop.SessionStore{Root: registry.CURRENT_USER, Path: `Software\FlexCmd-test-ai`}
 	wasElevated, wasStore := elevated, adminAIStore
 	adminAIStore = &store
 	t.Cleanup(func() {
@@ -91,7 +91,7 @@ func TestAnAdministratorShellCanShowAnswersBeforeTheAIIsAllowed(t *testing.T) {
 	if !windows.GetCurrentProcessToken().IsElevated() {
 		t.Skip("needs administrator rights")
 	}
-	store := desktop.SessionStore{Root: registry.CURRENT_USER, Path: `Software\Recli-test-ai-off`}
+	store := desktop.SessionStore{Root: registry.CURRENT_USER, Path: `Software\FlexCmd-test-ai-off`}
 	wasElevated, wasStore := elevated, adminAIStore
 	adminAIStore, elevated = &store, func() bool { return true }
 	t.Cleanup(func() { elevated, adminAIStore = wasElevated, wasStore })

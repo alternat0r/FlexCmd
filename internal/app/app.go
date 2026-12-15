@@ -1,4 +1,4 @@
-// Package app is Recli behind its window: the shells, and what the page may ask
+// Package app is FlexCmd behind its window: the shells, and what the page may ask
 // of Windows.
 package app
 
@@ -14,11 +14,11 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"recli/internal/banner"
-	"recli/internal/history"
-	"recli/internal/pty"
-	"recli/internal/shell"
-	"recli/internal/sysinfo"
+	"flexcmd/internal/banner"
+	"flexcmd/internal/history"
+	"flexcmd/internal/pty"
+	"flexcmd/internal/shell"
+	"flexcmd/internal/sysinfo"
 )
 
 // App owns the shell processes, one per pane. Its exported methods are callable
@@ -67,7 +67,7 @@ func (a *App) beforeClose(ctx context.Context) bool {
 		return false
 	}
 	// With a password only the web side can ask, so it is told again each time.
-	// Should the page hang, Task Manager still ends Recli.
+	// Should the page hang, Task Manager still ends FlexCmd.
 	if !a.unanswered.Swap(true) || locked {
 		// Not on this thread: it is the one that has to carry these out.
 		go func() {
@@ -81,8 +81,8 @@ func (a *App) beforeClose(ctx context.Context) bool {
 	// The page never responded to the last request, so use the system's dialog.
 	answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
 		Type:          runtime.QuestionDialog,
-		Title:         "Close Recli?",
-		Message:       "Close Recli? Everything running in its panes will end.",
+		Title:         "Close FlexCmd?",
+		Message:       "Close FlexCmd? Everything running in its panes will end.",
 		DefaultButton: "No",
 	})
 	// If the question cannot be shown, do not trap the user in the window.
@@ -176,7 +176,7 @@ func (a *App) Start(launch Launch) (int, error) {
 	}
 	// Set even when empty, so that one left in the user's environment, which an
 	// ordinary program can write, is never what an administrator shell reads.
-	env = append(env, "RECLI_AI="+answers)
+	env = append(env, "FLEXCMD_AI="+answers)
 	session, err := pty.Start(path, folder, launch.Cols, launch.Rows, env, args...)
 	if err != nil {
 		return 0, err

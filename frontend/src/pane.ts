@@ -469,7 +469,7 @@ export class Pane {
         });
     }
 
-    // notice writes a line of Recli's own into the terminal.
+    // notice writes a line of FlexCmd's own into the terminal.
     notice(text: string) {
         this.animator.flush();
         this.terminal.write(`\r\n${text}\r\n`);
@@ -1083,7 +1083,7 @@ export class Pane {
     }
 
     // install offers to put in a shell this computer lacks, or switches to it if
-    // it has been installed since Recli started.
+    // it has been installed since FlexCmd started.
     private async install(chosen: Shell, events: PaneEvents) {
         host.shells = await Shells() as Shell[];
         if (host.shells.includes(chosen)) {

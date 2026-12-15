@@ -1,6 +1,6 @@
 @echo off
-rem Builds Recli.
-rem   build.bat        the program: build\bin\recli.exe, which installs itself
+rem Builds FlexCmd.
+rem   build.bat        the program: build\bin\flexcmd.exe, which installs itself
 rem   build.bat test   the program, then all tests
 setlocal
 cd /d "%~dp0"
@@ -47,7 +47,7 @@ goto :end
 
 :failed
 echo.
-echo Build failed. If it could not write recli.exe, close the copy of Recli
+echo Build failed. If it could not write flexcmd.exe, close the copy of FlexCmd
 echo that was started from build\bin and try again.
 set "RESULT=1"
 

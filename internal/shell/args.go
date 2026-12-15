@@ -9,11 +9,11 @@ import (
 
 var plainToken = regexp.MustCompile(`^[0-9a-zA-Z-]{1,64}$`)
 
-// PowerShell tells Recli, just before each prompt, what ran and where it is now.
+// PowerShell tells FlexCmd, just before each prompt, what ran and where it is now.
 // The messages are terminal control sequences, which are not shown. The user's
 // own prompt is kept. NONCE stops other output posing as a command.
-const powershellHook = `$global:__recliLast = $null
-$global:__recliPrompt = $function:prompt
+const powershellHook = `$global:__flexcmdLast = $null
+$global:__flexcmdPrompt = $function:prompt
 function global:prompt {
 $ok = $global:?
 $code = $global:LASTEXITCODE
@@ -22,25 +22,25 @@ $out = ''
 try {
 $h = Get-History -Count 1
 # At the first prompt the newest entry is this script itself.
-if ($null -eq $global:__recliLast) {
-$global:__recliLast = [long]$h.Id
-} elseif ($h -and $h.Id -ne $global:__recliLast) {
-$global:__recliLast = $h.Id
-$j = ConvertTo-Json -Compress @{command = $h.CommandLine; started = $h.StartExecutionTime.ToUniversalTime().ToString('o'); seconds = ($h.EndExecutionTime - $h.StartExecutionTime).TotalSeconds; failed = (-not $ok); exitCode = $(if ($ok -or $code -eq $global:__recliCode) { 0 } else { [int]$code })}
+if ($null -eq $global:__flexcmdLast) {
+$global:__flexcmdLast = [long]$h.Id
+} elseif ($h -and $h.Id -ne $global:__flexcmdLast) {
+$global:__flexcmdLast = $h.Id
+$j = ConvertTo-Json -Compress @{command = $h.CommandLine; started = $h.StartExecutionTime.ToUniversalTime().ToString('o'); seconds = ($h.EndExecutionTime - $h.StartExecutionTime).TotalSeconds; failed = (-not $ok); exitCode = $(if ($ok -or $code -eq $global:__flexcmdCode) { 0 } else { [int]$code })}
 $out = $e + ']7777;NONCE;' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($j)) + $e + '\'
 }
 # The code stays until another program sets one, so only a new one is reported.
-$global:__recliCode = $code
+$global:__flexcmdCode = $code
 if ($PWD.Provider.Name -eq 'FileSystem') { $out += $e + ']9;9;' + $PWD.ProviderPath + $e + '\' }
 } catch {}
 $global:LASTEXITCODE = $code
-if (-not $ok) { Write-Error 'recli' -ErrorAction Ignore }
-$out + ((& $global:__recliPrompt) -join '')
+if (-not $ok) { Write-Error 'flexcmd' -ErrorAction Ignore }
+$out + ((& $global:__flexcmdPrompt) -join '')
 }
-if ($env:RECLI_AI) {
-$global:__recliAnswers = $env:RECLI_AI
-$env:RECLI_AI = $null
-# Recli presses this to have an AI's answer printed under the question typed.
+if ($env:FLEXCMD_AI) {
+$global:__flexcmdAnswers = $env:FLEXCMD_AI
+$env:FLEXCMD_AI = $null
+# FlexCmd presses this to have an AI's answer printed under the question typed.
 try { Set-PSReadLineKeyHandler -Chord 'Ctrl+Alt+F12' -ScriptBlock {
 $line = $null; $at = 0
 [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$at)
@@ -49,7 +49,7 @@ $e = [char]27
 [Console]::Write($e + ']7777;NONCE;ai' + $e + '\')
 [Console]::WriteLine($line)
 try {
-$file = New-Object IO.FileStream($global:__recliAnswers, 'Open', 'Read', 'ReadWrite')
+$file = New-Object IO.FileStream($global:__flexcmdAnswers, 'Open', 'Read', 'ReadWrite')
 $reader = New-Object IO.StreamReader($file)
 $until = [DateTime]::UtcNow.AddMinutes(6)
 while ([DateTime]::UtcNow -lt $until) {
@@ -88,7 +88,7 @@ func Args(shell, nonce string, banner []string, macros ...Macro) (args, env []st
 	if shell == "cmd" {
 		var show, forget strings.Builder
 		for i, line := range banner {
-			name := fmt.Sprintf("RECLI_%d", i)
+			name := fmt.Sprintf("FLEXCMD_%d", i)
 			// An unset variable would be printed by name, so none is left empty.
 			env = append(env, name+"="+cmdEscape.Replace(line)+" ")
 			fmt.Fprintf(&show, "echo(%%%s%%&", name)
@@ -100,7 +100,7 @@ func Args(shell, nonce string, banner []string, macros ...Macro) (args, env []st
 			if !macroName.MatchString(macro.Name) {
 				continue
 			}
-			name := fmt.Sprintf("RECLI_SAY%d", i)
+			name := fmt.Sprintf("FLEXCMD_SAY%d", i)
 			// "$" is the macro's own mark.
 			env = append(env, name+"="+strings.ReplaceAll(macro.Command, "$", "$$"))
 			fmt.Fprintf(&show, "doskey @%s=%%%s%%&", macro.Name, name)
@@ -110,8 +110,8 @@ func Args(shell, nonce string, banner []string, macros ...Macro) (args, env []st
 	}
 	script := strings.ReplaceAll(powershellHook, "NONCE", nonce)
 	if len(banner) > 0 {
-		env = []string{"RECLI_BANNER=" + strings.Join(banner, "\n")}
-		script = "Write-Host $env:RECLI_BANNER\n$env:RECLI_BANNER = $null\n" + script
+		env = []string{"FLEXCMD_BANNER=" + strings.Join(banner, "\n")}
+		script = "Write-Host $env:FLEXCMD_BANNER\n$env:FLEXCMD_BANNER = $null\n" + script
 	}
 	// Encoding would hide the script from antivirus tools, which rightly mistrust that.
 	return []string{"-NoExit", "-Command", script}, env, nil

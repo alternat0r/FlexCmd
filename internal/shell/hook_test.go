@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"recli/internal/banner"
-	"recli/internal/pty"
+	"flexcmd/internal/banner"
+	"flexcmd/internal/pty"
 )
 
 // report is what the script sends about a command that ran.
@@ -23,7 +23,7 @@ type report struct {
 	ExitCode int     `json:"exitCode"`
 }
 
-// Runs a real PowerShell, unseen, to check what it reports to Recli.
+// Runs a real PowerShell, unseen, to check what it reports to FlexCmd.
 func TestPowerShellReportsCommands(t *testing.T) {
 	path, err := Path("powershell", false)
 	if err != nil {

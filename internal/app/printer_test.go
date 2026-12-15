@@ -9,7 +9,7 @@ import (
 )
 
 func TestAnAnswerIsPrintedUpToItsEnd(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "recli-ai-1")
+	file := filepath.Join(t.TempDir(), "flexcmd-ai-1")
 	os.WriteFile(file, []byte("one "), 0o600)
 	go func() {
 		time.Sleep(200 * time.Millisecond)

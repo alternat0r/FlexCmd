@@ -1,4 +1,4 @@
-// Draws the Recli icon and writes it where Wails and the installer expect it:
+// Draws the FlexCmd icon and writes it where Wails and the installer expect it:
 //   node build/icon/make-icon.mjs
 // Needs Microsoft Edge, which turns the drawing into pictures.
 //
@@ -138,7 +138,7 @@ if (!edge) throw new Error('Microsoft Edge was not found');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Starts Edge without a window and talks to it over its debugging connection.
-const work = mkdtempSync(join(tmpdir(), 'recli-icon-'));
+const work = mkdtempSync(join(tmpdir(), 'flexcmd-icon-'));
 const browser = spawn(edge, [
     '--headless', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${work}`, 'about:blank',
 ], {stdio: 'ignore'});
@@ -198,8 +198,8 @@ function ico(images) {
     return Buffer.concat([header, ...images.map(([, png]) => png)]);
 }
 
-writeFileSync(join(build, 'icon', 'recli.svg'), full.trim() + '\n');
+writeFileSync(join(build, 'icon', 'flexcmd.svg'), full.trim() + '\n');
 writeFileSync(join(build, 'appicon.png'), pngs[1024]);
 writeFileSync(join(build, '..', 'frontend', 'src', 'assets', 'icon.png'), pngs[48]); // for the title bar
 writeFileSync(join(build, 'windows', 'icon.ico'), ico(sizes.filter(s => s <= 256).map(s => [s, pngs[s]])));
-console.log('Wrote build/appicon.png, build/windows/icon.ico and build/icon/recli.svg');
+console.log('Wrote build/appicon.png, build/windows/icon.ico and build/icon/flexcmd.svg');

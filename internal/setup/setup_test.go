@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/sys/windows/registry"
 
-	"recli/internal/conpty"
+	"flexcmd/internal/conpty"
 )
 
 func write(t *testing.T, path, text string) {
@@ -27,9 +27,9 @@ func read(path string) string {
 }
 
 func TestInstallingReplacesAndRemovingLeavesOtherFiles(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "Recli")
+	dir := filepath.Join(t.TempDir(), "FlexCmd")
 	source := filepath.Join(t.TempDir(), "download.exe")
-	target := filepath.Join(dir, "recli.exe")
+	target := filepath.Join(dir, "flexcmd.exe")
 	write(t, source, "first")
 	if err := writeFiles(dir, source, []byte("licence")); err != nil {
 		t.Fatal(err)
@@ -51,12 +51,12 @@ func TestInstallingReplacesAndRemovingLeavesOtherFiles(t *testing.T) {
 		t.Error("the program was not the one running")
 	}
 	if read(target) != "" || read(filepath.Join(dir, "mine.txt")) != "keep" {
-		t.Error("only Recli's own files go")
+		t.Error("only FlexCmd's own files go")
 	}
 }
 
 func TestAFailedCopyPutsTheOldOneBack(t *testing.T) {
-	target := filepath.Join(t.TempDir(), "recli.exe")
+	target := filepath.Join(t.TempDir(), "flexcmd.exe")
 	write(t, target, "works")
 	if err := Replace(target, t.TempDir()); err == nil { // a folder cannot be copied
 		t.Fatal("no error")
@@ -67,9 +67,9 @@ func TestAFailedCopyPutsTheOldOneBack(t *testing.T) {
 }
 
 func TestTheEntryForRemovingIt(t *testing.T) {
-	const key = `Software\ReclingTest-uninstall`
+	const key = `Software\FlexCmdTest-uninstall`
 	t.Cleanup(func() { registry.DeleteKey(registry.CURRENT_USER, key) })
-	if err := register(registry.CURRENT_USER, key, `C:\Program Files\Recli`, "1.2.3", 4096); err != nil {
+	if err := register(registry.CURRENT_USER, key, `C:\Program Files\FlexCmd`, "1.2.3", 4096); err != nil {
 		t.Fatal(err)
 	}
 	entry, err := registry.OpenKey(registry.CURRENT_USER, key, registry.QUERY_VALUE)
@@ -78,13 +78,13 @@ func TestTheEntryForRemovingIt(t *testing.T) {
 	}
 	defer entry.Close()
 	got, _, _ := entry.GetStringValue("UninstallString")
-	if got != `"C:\Program Files\Recli\recli.exe" --uninstall` {
+	if got != `"C:\Program Files\FlexCmd\flexcmd.exe" --uninstall` {
 		t.Errorf("got %s", got)
 	}
 }
 
 func TestAShortcutIsMade(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "Recli.lnk")
+	path := filepath.Join(t.TempDir(), "FlexCmd.lnk")
 	if err := shortcut(path, `C:\Windows\notepad.exe`); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestAProgramCanDeleteItsFolderAfterwards(t *testing.T) {
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	write(t, filepath.Join(dir, "recli.exe"), "x")
+	write(t, filepath.Join(dir, "flexcmd.exe"), "x")
 	if err := deleteAfterExit(dir); err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestAProgramKnowsWhetherItIsRunning(t *testing.T) {
 }
 
 func TestRemovingACleanInstallLeavesNoFolder(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "Recli")
+	dir := filepath.Join(t.TempDir(), "FlexCmd")
 	source := filepath.Join(t.TempDir(), "download.exe")
 	write(t, source, "program")
 	if err := writeFiles(dir, source, []byte("licence")); err != nil {
@@ -133,5 +133,19 @@ func TestRemovingACleanInstallLeavesNoFolder(t *testing.T) {
 	removeFiles(dir, source)
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Error("the folder is still there")
+	}
+}
+
+func TestTheOldInstallationsOwnFilesGo(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Recli")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(dir, "recli.exe"), "old")
+	write(t, filepath.Join(dir, licenceName), "licence")
+	write(t, filepath.Join(dir, "mine.txt"), "keep")
+	removeOldFiles(dir)
+	if read(filepath.Join(dir, "recli.exe")) != "" || read(filepath.Join(dir, licenceName)) != "" || read(filepath.Join(dir, "mine.txt")) != "keep" {
+		t.Error("only Recli's own files go")
 	}
 }

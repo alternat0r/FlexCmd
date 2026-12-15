@@ -12,11 +12,11 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// Totals is everything counted since Recli was first used.
+// Totals is everything counted since FlexCmd was first used.
 type Totals struct {
 	FirstUsed int64 `json:"firstUsed"` // Unix seconds
 	Launches  int64 `json:"launches"`
-	Open      int64 `json:"open"`    // seconds Recli has been running
+	Open      int64 `json:"open"`    // seconds FlexCmd has been running
 	Active    int64 `json:"active"`  // seconds of those spent typing
 	Longest   int64 `json:"longest"` // seconds of the longest single run
 	Typed     int64 `json:"typed"`
@@ -45,7 +45,7 @@ func Load(path string) Totals {
 	return t
 }
 
-// Save adds more to what is in the file. Other Recli windows may be doing the
+// Save adds more to what is in the file. Other FlexCmd windows may be doing the
 // same, so each takes its turn.
 func Save(path string, more Totals) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -91,7 +91,7 @@ func lock(path string) (func(), error) {
 	}
 }
 
-// created is when the folder Recli keeps its files in was made: the first time
+// created is when the folder FlexCmd keeps its files in was made: the first time
 // it was run, also for those who used it before anything was counted.
 func created(folder string) time.Time {
 	if info, err := os.Stat(folder); err == nil {

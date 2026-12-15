@@ -93,13 +93,13 @@ func Open(dir string) (*API, error) {
 		if err != nil {
 			return nil, err
 		}
-		// Kept open for as long as Recli runs. Renaming stays possible, for updates.
+		// Kept open for as long as FlexCmd runs. Renaming stays possible, for updates.
 		if _, err := windows.CreateFile(wide, windows.GENERIC_READ, windows.FILE_SHARE_READ|windows.FILE_SHARE_DELETE,
 			nil, windows.OPEN_EXISTING, 0, 0); err != nil {
 			return nil, err
 		}
 		if !matches(path, want) {
-			return nil, fmt.Errorf("%s is not the file Recli was built with", path)
+			return nil, fmt.Errorf("%s is not the file FlexCmd was built with", path)
 		}
 	}
 	module, err := windows.LoadLibraryEx(filepath.Join(dir, libraryName), 0,

@@ -1,4 +1,4 @@
-// Recli's own title bar, in place of the Windows one: the icon and name, then
+// FlexCmd's own title bar, in place of the Windows one: the icon and name, then
 // settings, minimise, maximise and close. Dragging it moves the window.
 
 import {tip} from './tooltip';
@@ -34,7 +34,7 @@ export function titleBar(title: string, tabs: HTMLElement, lists: HTMLButtonElem
         element.addEventListener('click', act);
         return element;
     };
-    const upgrade = control('upgrade', 'A newer Recli is available', update);
+    const upgrade = control('upgrade', 'A newer FlexCmd is available', update);
     upgrade.hidden = true;
     const clock = control('clock', 'History', openHistory);
     const gear = control('gear', 'Settings', openSettings);
@@ -47,7 +47,7 @@ export function titleBar(title: string, tabs: HTMLElement, lists: HTMLButtonElem
     tip(layouts, 'Saved layouts');
     for (const list of lists) list.addEventListener('mousedown', event => event.preventDefault());
     const shield = elevate ? [control('elevate', 'Restart as administrator', elevate)] : [];
-    const logo = control('logo', 'About Recli', about);
+    const logo = control('logo', 'About FlexCmd', about);
     bar.append(logo, make('span', 'title', title), tabs, upgrade, ...shield, ...lists, clock, gear, minimise, maximise, close);
     bar.addEventListener('mousedown', event => event.preventDefault());
     bar.addEventListener('dblclick', event => {

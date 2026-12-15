@@ -1,4 +1,4 @@
-// Package settings reads and writes Recli's JSON settings file.
+// Package settings reads and writes FlexCmd's JSON settings file.
 package settings
 
 import (
@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
-	"recli/internal/datadir"
-	"recli/internal/shell"
+	"flexcmd/internal/datadir"
+	"flexcmd/internal/shell"
 )
 
 // Settings is the content of the file. Key bindings are checked by the web side.
@@ -57,7 +57,7 @@ type Settings struct {
 	StatusTyped   bool   `json:"statusTyped"`
 	StatusUptime  bool   `json:"statusUptime"`
 	StatusFolder  bool   `json:"statusFolder"`
-	StatusVersion bool   `json:"statusVersion"` // of Recli
+	StatusVersion bool   `json:"statusVersion"` // of FlexCmd
 	// AIEnabled answers questions asked at a prompt as "@name …", where name is
 	// AIName. AIScreen lets the end of the terminal's text go with them. The
 	// server's key is not here: see keyFor in package app.
@@ -339,7 +339,7 @@ func Parse(data []byte) (Settings, error) {
 	return s, nil
 }
 
-// Save writes all the settings, keeping fields in the file that Recli does not
+// Save writes all the settings, keeping fields in the file that FlexCmd does not
 // know. A file that cannot be parsed is replaced.
 func Save(path string, s Settings) error {
 	fields := map[string]any{}

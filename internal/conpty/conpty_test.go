@@ -27,11 +27,11 @@ func TestOnlyWhatWasBuiltInIsLoaded(t *testing.T) {
 // The folder stays behind: what is loaded cannot be deleted until the test ends.
 func TestItMakesResizesAndClosesAConsole(t *testing.T) {
 	// What an earlier run loaded can be deleted now that it has ended.
-	left, _ := filepath.Glob(filepath.Join(os.TempDir(), "recli-conpty-test-*"))
+	left, _ := filepath.Glob(filepath.Join(os.TempDir(), "flexcmd-conpty-test-*"))
 	for _, path := range left {
 		os.RemoveAll(path)
 	}
-	dir, err := os.MkdirTemp("", "recli-conpty-test-")
+	dir, err := os.MkdirTemp("", "flexcmd-conpty-test-")
 	if err != nil {
 		t.Fatal(err)
 	}

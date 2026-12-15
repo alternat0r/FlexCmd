@@ -119,9 +119,9 @@ let quitting: Promise<boolean> | undefined;
 // password, knows it. The result is false if the window stays open.
 export function confirmQuit(): Promise<boolean> {
     quitting ??= HasClosePassword().then(locked => ask({
-        title: 'Close Recli?',
+        title: 'Close FlexCmd?',
         text: 'All panes will close. What is running in them will end.',
-        action: 'Close Recli',
+        action: 'Close FlexCmd',
         fields: locked ? ['Password'] : [],
         submit: async ([password = '']) => await Quit(password) ? '' : 'Wrong password. Try again.',
     })).finally(() => quitting = undefined);
@@ -160,7 +160,7 @@ export async function editPassword(removing: boolean): Promise<string> {
     ];
     const saved = await ask({
         title: removing ? 'Remove password' : has ? 'Change password' : 'Set password',
-        text: removing ? 'Anyone can close Recli.' : 'Recli will ask for it before it closes.',
+        text: removing ? 'Anyone can close FlexCmd.' : 'FlexCmd will ask for it before it closes.',
         action: removing ? 'Remove' : 'Save password',
         fields,
         submit: async values => {

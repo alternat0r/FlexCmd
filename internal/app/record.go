@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"recli/internal/desktop"
-	"recli/internal/history"
-	"recli/internal/settings"
-	"recli/internal/stats"
+	"flexcmd/internal/desktop"
+	"flexcmd/internal/history"
+	"flexcmd/internal/settings"
+	"flexcmd/internal/stats"
 )
 
 // What the history needs to know about one running shell.

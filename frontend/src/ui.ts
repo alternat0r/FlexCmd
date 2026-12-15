@@ -1,4 +1,4 @@
-// Recli's own drop-down lists and colour picker, in the colour of their pane.
+// FlexCmd's own drop-down lists and colour picker, in the colour of their pane.
 // The system's versions cannot be styled.
 
 import {tip} from './tooltip';

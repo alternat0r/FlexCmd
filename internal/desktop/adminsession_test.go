@@ -9,7 +9,7 @@ import (
 func TestASessionIsKeptAndForgotten(t *testing.T) {
 	// Under the current user, so that the test needs no rights and leaves the
 	// real one alone.
-	store := SessionStore{Root: registry.CURRENT_USER, Path: `Software\Recli-test-sessions`}
+	store := SessionStore{Root: registry.CURRENT_USER, Path: `Software\FlexCmd-test-sessions`}
 	t.Cleanup(func() { registry.DeleteKey(store.Root, store.Path) })
 
 	if got := store.Load(); got != "" {

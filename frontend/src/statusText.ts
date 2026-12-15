@@ -24,7 +24,7 @@ export interface Readings {
     typed: number;
     typedEver?: number; // only the window's bar has it
     folder: string;
-    version: string; // of Recli
+    version: string; // of FlexCmd
 }
 
 export interface Item {
@@ -82,9 +82,9 @@ export function items(choices: Choices, read: Readings): Item[] {
         read.memoryTotal ? `Free of ${size(read.memoryTotal)}` : 'Free memory');
     const ever = read.typedEver === undefined ? '' : ` (${count(read.typedEver)} all time)`;
     add(choices.statusTyped, 'typed', `Typed ${count(read.typed)}${ever}`,
-        read.typedEver === undefined ? 'Characters typed in this terminal' : 'Characters typed since Recli started, and ever');
+        read.typedEver === undefined ? 'Characters typed in this terminal' : 'Characters typed since FlexCmd started, and ever');
     add(choices.statusUptime, 'uptime', `Up ${duration(read.uptime)}`, 'Since Windows started');
-    add(choices.statusVersion && read.version !== '', 'version', `Recli ${read.version}`, 'Version of Recli');
+    add(choices.statusVersion && read.version !== '', 'version', `FlexCmd ${read.version}`, 'Version of FlexCmd');
     add(choices.statusDate, 'date', date(read.now), 'Date');
     add(choices.statusClock, 'clock', clock(read.now, choices.statusHours, choices.statusSeconds), 'Time');
     return list;
@@ -106,7 +106,7 @@ export function statistics(totals: Totals): [string, string][] {
     const since = new Date(totals.firstUsed * 1000);
     const spent = (seconds: number) => (seconds < 60 ? 'less than a minute' : duration(seconds));
     return [
-        ['Using Recli since', totals.firstUsed ? `${date(since)}, ${clock(since, '24', false)}` : '–'],
+        ['Using FlexCmd since', totals.firstUsed ? `${date(since)}, ${clock(since, '24', false)}` : '–'],
         ['Time open', spent(totals.open)],
         ['Time typing', spent(totals.active)],
         ['Longest run', spent(totals.longest)],

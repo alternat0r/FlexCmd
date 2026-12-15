@@ -41,7 +41,7 @@ func fakeReleases(t *testing.T, tag string, content []byte, change func(*Asset))
 	server := httptest.NewTLSServer(mux)
 	t.Cleanup(server.Close)
 	file := Asset{
-		Name:   "recli.exe",
+		Name:   "flexcmd.exe",
 		URL:    server.URL + "/download/installer",
 		Digest: fmt.Sprintf("sha256:%x", sha256.Sum256(content)),
 		Size:   int64(len(content)),
@@ -66,7 +66,7 @@ func TestOnlyANewerReleaseIsOffered(t *testing.T) {
 }
 
 func TestAnInstallerFromElsewhereIsRefused(t *testing.T) {
-	source := fakeReleases(t, "v9.0.0", nil, func(a *Asset) { a.URL = "https://example.com/recli.exe" })
+	source := fakeReleases(t, "v9.0.0", nil, func(a *Asset) { a.URL = "https://example.com/flexcmd.exe" })
 	if _, _, err := source.Check(context.Background()); err == nil {
 		t.Error("accepted")
 	}
@@ -127,7 +127,7 @@ func TestWithoutARepositoryNothingIsAsked(t *testing.T) {
 }
 
 func TestADownloadSaysHowFarItHasGot(t *testing.T) {
-	content := bytes.Repeat([]byte("recli"), 100_000)
+	content := bytes.Repeat([]byte("flexcmd"), 100_000)
 	source := fakeReleases(t, "v0.21.0", content, nil)
 	_, file, err := source.Check(context.Background())
 	if err != nil {

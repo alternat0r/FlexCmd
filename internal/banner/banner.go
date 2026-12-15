@@ -9,7 +9,7 @@ import (
 )
 
 // Lines gives the banner: the user's own if there is one, else the lettering,
-// then Recli's version, the time, user and address. A pane too small for it gets
+// then FlexCmd's version, the time, user and address. A pane too small for it gets
 // the version alone. width is the columns the full banner needs, or 0 if it was
 // left out.
 func Lines(version, own, shell string, random, admin bool, cols, rows int) (lines []string, width int) {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"recli/internal/conpty"
+	"flexcmd/internal/conpty"
 )
 
 // Runs a real shell: send a command, see its result, then exit.
@@ -50,14 +50,14 @@ func TestRejectsBadSize(t *testing.T) {
 	}
 }
 
-// The same round trip through the pseudo console Recli brings.
+// The same round trip through the pseudo console FlexCmd brings.
 func TestShellRoundTripWithOurConsole(t *testing.T) {
 	// What an earlier run loaded can be deleted now that it has ended.
-	left, _ := filepath.Glob(filepath.Join(os.TempDir(), "recli-conpty-test-*"))
+	left, _ := filepath.Glob(filepath.Join(os.TempDir(), "flexcmd-conpty-test-*"))
 	for _, path := range left {
 		os.RemoveAll(path)
 	}
-	dir, err := os.MkdirTemp("", "recli-conpty-test-")
+	dir, err := os.MkdirTemp("", "flexcmd-conpty-test-")
 	if err != nil {
 		t.Fatal(err)
 	}

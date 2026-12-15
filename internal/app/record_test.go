@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/sys/windows/registry"
 
-	"recli/internal/desktop"
+	"flexcmd/internal/desktop"
 )
 
 func TestHistoryAndSession(t *testing.T) {
@@ -36,7 +36,7 @@ func TestHistoryAndSession(t *testing.T) {
 
 	// Stand-ins for the registry and for who is running, so that the test gives
 	// the same answers with or without rights and leaves the real one alone.
-	store := desktop.SessionStore{Root: registry.CURRENT_USER, Path: `Software\Recli-test-record`}
+	store := desktop.SessionStore{Root: registry.CURRENT_USER, Path: `Software\FlexCmd-test-record`}
 	wasElevated, wasStore := elevated, adminSessions
 	adminSessions = &store
 	t.Cleanup(func() {

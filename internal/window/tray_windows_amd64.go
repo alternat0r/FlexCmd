@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	trayClass    = "RecliTray"
+	trayClass    = "FlexCmdTray"
 	trayCallback = 0x8000 + 1 // WM_APP: the mouse on the icon
 	trayQuit     = 0x8000 + 2 // WM_APP: the application is ending
 
@@ -165,8 +165,8 @@ func showFromTray() {
 
 func trayMenu() {
 	menu, _, _ := createMenu.Call()
-	appendMenu.Call(menu, 0, menuShow, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("Show Recli"))))
-	appendMenu.Call(menu, 0, menuQuit, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("Quit Recli"))))
+	appendMenu.Call(menu, 0, menuShow, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("Show FlexCmd"))))
+	appendMenu.Call(menu, 0, menuQuit, uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("Quit FlexCmd"))))
 	var at struct{ x, y int32 }
 	getCursorPos.Call(uintptr(unsafe.Pointer(&at)))
 	setForeground.Call(tray.window) // or the menu stays when clicked away from

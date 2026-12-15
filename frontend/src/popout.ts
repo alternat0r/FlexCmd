@@ -54,7 +54,7 @@ function titleBar(id: number, title: string, merge: () => void) {
 // returned is called if the user closes it. null means no window could open.
 export function popOut(element: HTMLElement, options: {
     id: number;
-    own: boolean; // Recli makes the window, so the page draws its title bar
+    own: boolean; // FlexCmd makes the window, so the page draws its title bar
     title: string;
     width: number;
     height: number;
@@ -66,7 +66,7 @@ export function popOut(element: HTMLElement, options: {
     const width = Math.round(options.width);
     const height = Math.round(options.height) + (own ? BAR : 0);
     // The address tells the Go side which pane's window this is, and its size.
-    const view = window.open(own ? `about:blank#recli-${id}-${width}x${height}` : '', '', `width=${width},height=${height}`);
+    const view = window.open(own ? `about:blank#flexcmd-${id}-${width}x${height}` : '', '', `width=${width},height=${height}`);
     if (!view) return null;
     const page = view.document;
     page.title = options.title;

@@ -9,10 +9,10 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"recli/internal/shell"
+	"flexcmd/internal/shell"
 )
 
-// Git Bash and WSL are not part of Windows. Recli offers to have them installed
+// Git Bash and WSL are not part of Windows. FlexCmd offers to have them installed
 // by the tools made for it, in a window of their own where the user sees what
 // is done and answers what is asked. Nothing here comes from the web side but
 // which of the two is wanted.
@@ -75,7 +75,7 @@ func (a *App) InstallShell(name string) (string, error) {
 		tool, err = findWSL()
 		arguments, page = "--install -d Ubuntu", wslPage
 	default:
-		return "", fmt.Errorf("%q is not something Recli installs", name)
+		return "", fmt.Errorf("%q is not something FlexCmd installs", name)
 	}
 	if err != nil {
 		return "page", open(page, "", "")

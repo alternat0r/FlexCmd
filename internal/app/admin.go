@@ -11,10 +11,10 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/sys/windows"
 
-	"recli/internal/shell"
+	"flexcmd/internal/shell"
 )
 
-// Recli runs as a normal user. An administrator shell gets a second Recli of its
+// FlexCmd runs as a normal user. An administrator shell gets a second FlexCmd of its
 // own, so that Windows keeps ordinary programs from typing into it. Feeding one
 // into a pane of a normal window would give that up.
 
@@ -30,7 +30,7 @@ func startShell(args []string) string {
 	return ""
 }
 
-// StartAsAdministrator opens another Recli as administrator, once the user has
+// StartAsAdministrator opens another FlexCmd as administrator, once the user has
 // agreed to the Windows prompt. Saying no to the prompt is not an error.
 func (a *App) StartAsAdministrator(name string) error {
 	_, err := elevate(name)
@@ -104,5 +104,5 @@ func protectWebView() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "Recli", "WebView2-admin")
+	return filepath.Join(dir, "FlexCmd", "WebView2-admin")
 }

@@ -1,4 +1,4 @@
-// Package update finds newer releases of Recli on GitHub and downloads their
+// Package update finds newer releases of FlexCmd on GitHub and downloads their
 // program. It is downloaded only when asked for, checked against the SHA-256
 // that GitHub records for it, and held so that it cannot be changed between the
 // check and being started.
@@ -32,15 +32,21 @@ type Source struct {
 	client    *http.Client
 	latest    string // the address describing the newest release
 	downloads string // what the address of every download starts with
+	renamed   string // or this, should the repository take the program's new name
 	current   string
 }
 
 // GitHub is the releases of repository, "owner/name", for a copy of version current.
 func GitHub(repository, current string) (Source, error) {
 	if repository == "" {
-		return Source{}, errors.New("this copy of Recli was built without a place to get updates from")
+		return Source{}, errors.New("this copy of FlexCmd was built without a place to get updates from")
+	}
+	renamed := ""
+	if repository == "alternat0r/recli" {
+		renamed = "https://github.com/alternat0r/flexcmd/releases/download/"
 	}
 	return Source{
+		renamed: renamed,
 		client: &http.Client{
 			Timeout: 10 * time.Minute,
 			CheckRedirect: func(request *http.Request, via []*http.Request) error {
@@ -75,7 +81,7 @@ func (s Source) get(ctx context.Context, address string) (*http.Response, error)
 	if err != nil {
 		return nil, err
 	}
-	request.Header.Set("User-Agent", "Recli") // GitHub insists on one
+	request.Header.Set("User-Agent", "FlexCmd") // GitHub insists on one
 	response, err := s.client.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("could not reach GitHub: %w", err)
@@ -112,12 +118,12 @@ func (s Source) Check(ctx context.Context) (Update, Asset, error) {
 	if !newer(next, s.current) {
 		return Update{}, Asset{}, nil
 	}
-	const name = "recli.exe" // the program installs itself
+	const name = "flexcmd.exe" // the program installs itself
 	for _, file := range release.Assets {
 		if file.Name != name {
 			continue
 		}
-		if len(file.URL) < len(s.downloads) || !strings.EqualFold(file.URL[:len(s.downloads)], s.downloads) {
+		if !startsWith(file.URL, s.downloads) && (s.renamed == "" || !startsWith(file.URL, s.renamed)) {
 			return Update{}, Asset{}, errors.New("the download is not where it should be")
 		}
 		notes := []rune(strings.TrimSpace(release.Notes))
@@ -127,6 +133,11 @@ func (s Source) Check(ctx context.Context) (Update, Asset, error) {
 		return Update{Version: next, Notes: string(notes)}, file, nil
 	}
 	return Update{}, Asset{}, fmt.Errorf("release %s has no file named %s", release.Tag, name)
+}
+
+// startsWith is true if address begins with prefix, whatever the case.
+func startsWith(address, prefix string) bool {
+	return len(address) >= len(prefix) && strings.EqualFold(address[:len(prefix)], prefix)
 }
 
 // newer is true if a is a later version than b. Versions are numbers and dots;
@@ -185,11 +196,11 @@ func (s Source) Download(ctx context.Context, file Asset, progress func(done, to
 	}
 	defer response.Body.Close()
 
-	folder, err := os.MkdirTemp("", "recli-update-")
+	folder, err := os.MkdirTemp("", "flexcmd-update-")
 	if err != nil {
 		return "", nil, err
 	}
-	path := filepath.Join(folder, "recli.exe")
+	path := filepath.Join(folder, "flexcmd.exe")
 	target, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o700)
 	if err != nil {
 		return "", nil, err
@@ -238,7 +249,7 @@ func (s Source) Download(ctx context.Context, file Asset, progress func(done, to
 
 // RemoveOld clears away what earlier updates downloaded.
 func RemoveOld() {
-	old, _ := filepath.Glob(filepath.Join(os.TempDir(), "recli-update-*"))
+	old, _ := filepath.Glob(filepath.Join(os.TempDir(), "flexcmd-update-*"))
 	for _, folder := range old {
 		os.RemoveAll(folder) // fails harmlessly for one still running
 	}

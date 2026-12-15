@@ -1,4 +1,4 @@
-// Recli is a terminal for Windows with split panes. The program is in
+// FlexCmd is a terminal for Windows with split panes. The program is in
 // internal/app; this file only gathers what is built into it.
 package main
 
@@ -6,7 +6,7 @@ import (
 	"embed"
 	"os"
 
-	"recli/internal/app"
+	"flexcmd/internal/app"
 )
 
 //go:embed all:frontend/dist

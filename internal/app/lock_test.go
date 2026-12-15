@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"recli/internal/settings"
+	"flexcmd/internal/settings"
 )
 
 func TestClosePassword(t *testing.T) {

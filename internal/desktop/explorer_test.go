@@ -12,7 +12,7 @@ import (
 // Uses the real registry, under names of its own that it removes again.
 func TestInExplorer(t *testing.T) {
 	oldVerb, oldPath := verbName, appPathName
-	verbName, appPathName = "Recli-test", "recli-test.exe"
+	verbName, appPathName = "FlexCmd-test", "flexcmd-test.exe"
 	defer func() { verbName, appPathName = oldVerb, oldPath }()
 	defer SetInExplorer(false)
 
@@ -34,7 +34,7 @@ func TestTheMenuCommandHandsOverTheFolder(t *testing.T) {
 	drive := os.Getenv("SystemDrive") + `\`
 	for _, folder := range []string{spaced, drive} {
 		// As Explorer fills it in and Windows then splits it.
-		line := strings.Replace(menuCommand(`C:\Program Files\Recli\recli.exe`), "%V", folder, 1)
+		line := strings.Replace(menuCommand(`C:\Program Files\FlexCmd\flexcmd.exe`), "%V", folder, 1)
 		args, err := windows.DecomposeCommandLine(line)
 		if err != nil {
 			t.Fatal(err)

@@ -1,4 +1,4 @@
-// Package setup puts Recli on the computer and takes it off again, which the
+// Package setup puts FlexCmd on the computer and takes it off again, which the
 // program does for itself: there is no separate installer.
 package setup
 
@@ -11,11 +11,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"recli/internal/conpty"
+	"flexcmd/internal/conpty"
 )
 
 const (
-	exeName     = "recli.exe"
+	exeName     = "flexcmd.exe"
 	licenceName = "VT323-OFL.txt" // the font's licence travels with the font
 	// What the installer used before left beside the program.
 	oldUninstaller = "uninstall.exe"
@@ -95,10 +95,15 @@ func writeFiles(dir, source string, licence []byte) error {
 }
 
 // removeFiles takes out what writeFiles and earlier installers put in dir, and
-// the folder if that leaves it empty. Anything else there is not Recli's to
+// the folder if that leaves it empty. Anything else there is not FlexCmd's to
 // delete. The program itself is left for later if it is the one running.
 func removeFiles(dir, running string) (later bool) {
-	target := filepath.Join(dir, exeName)
+	return removeProgram(dir, exeName, running)
+}
+
+// removeProgram is removeFiles for a program of the given name.
+func removeProgram(dir, program, running string) (later bool) {
+	target := filepath.Join(dir, program)
 	RemoveOld(target)
 	os.Remove(filepath.Join(dir, oldUninstaller))
 	os.Remove(filepath.Join(dir, licenceName))

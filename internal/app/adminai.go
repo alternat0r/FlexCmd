@@ -13,9 +13,9 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"recli/internal/ai"
-	"recli/internal/desktop"
-	"recli/internal/settings"
+	"flexcmd/internal/ai"
+	"flexcmd/internal/desktop"
+	"flexcmd/internal/settings"
 )
 
 // The AI is off in administrator windows until it is allowed from one of them.
@@ -126,7 +126,7 @@ func aiTarget() (address, model, key string, err error) {
 }
 
 // An administrator shell prints its answers from a folder that only
-// administrators can write in, made once for this run of Recli.
+// administrators can write in, made once for this run of FlexCmd.
 var (
 	protected     string
 	protectedOnce sync.Once
@@ -142,7 +142,7 @@ func protectedFolder() string {
 		if _, err := rand.Read(name); err != nil {
 			return
 		}
-		path := filepath.Join(windir, "Temp", "recli-ai-"+hex.EncodeToString(name))
+		path := filepath.Join(windir, "Temp", "flexcmd-ai-"+hex.EncodeToString(name))
 		// Owned by the administrators, with nobody else let in.
 		descriptor, err := windows.SecurityDescriptorFromString("O:BAD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)")
 		if err != nil {

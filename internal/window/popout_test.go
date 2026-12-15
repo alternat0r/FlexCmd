@@ -4,11 +4,11 @@ package window
 
 import "testing"
 
-func TestOnlyRecliAddressesGetAWindow(t *testing.T) {
-	if got := popAddress.FindStringSubmatch("about:blank#recli-3-640x480"); got == nil || got[1] != "3" {
+func TestOnlyFlexCmdAddressesGetAWindow(t *testing.T) {
+	if got := popAddress.FindStringSubmatch("about:blank#flexcmd-3-640x480"); got == nil || got[1] != "3" {
 		t.Errorf("own address not recognised: %v", got)
 	}
-	for _, other := range []string{"about:blank", "https://example.com/#recli-3-640x480", "about:blank#recli-x-1x1"} {
+	for _, other := range []string{"about:blank", "https://example.com/#flexcmd-3-640x480", "about:blank#flexcmd-x-1x1"} {
 		if popAddress.MatchString(other) {
 			t.Errorf("%q was taken for ours", other)
 		}

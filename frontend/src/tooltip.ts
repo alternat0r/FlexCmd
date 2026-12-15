@@ -1,4 +1,4 @@
-// Recli's own hover messages, in place of the browser's plain ones.
+// FlexCmd's own hover messages, in place of the browser's plain ones.
 
 const DELAY = 400; // before the first one shows
 const GAP = 6;

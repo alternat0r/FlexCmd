@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"recli/internal/pty"
+	"flexcmd/internal/pty"
 )
 
 // Runs the real shells, where this computer has them: each must print the
 // banner, report its folder and report the command with how it ended.
-func TestBashReportsToRecli(t *testing.T) {
+func TestBashReportsToFlexCmd(t *testing.T) {
 	for _, name := range []string{"gitbash", "wsl"} {
 		t.Run(name, func(t *testing.T) {
 			path, err := Path(name, false)

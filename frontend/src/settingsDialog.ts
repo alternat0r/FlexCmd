@@ -363,9 +363,9 @@ export function settingsDialog(options: {
             const menu = make('input');
             menu.type = 'checkbox';
             menu.checked = inExplorer;
-            menu.setAttribute('aria-label', 'Open in Recli menu');
+            menu.setAttribute('aria-label', 'Open in FlexCmd menu');
             menu.addEventListener('change', () => inExplorer = menu.checked);
-            row('Open in Recli menu', menu);
+            row('Open in FlexCmd menu', menu);
             choose('Window opens', 'launchMode', [['windowed', 'In a window'], ['maximized', 'Maximised'], ['fullscreen', 'Full screen']]);
             choose('Window size', 'windowSize', [['small', 'Small (800 × 600)'], ['normal', 'Normal (1024 × 768)'], ['large', 'Large (1280 × 900)'], ['huge', 'Very large (1600 × 1000)']]);
             toggle('Always on top', 'alwaysOnTop');
@@ -387,7 +387,7 @@ export function settingsDialog(options: {
                 close();
                 options.tutorial();
             });
-            row('New to Recli?', tour);
+            row('New to FlexCmd?', tour);
             toggle('Banner in new terminals', 'banner');
             toggle('Random banner style', 'randomBanner');
             const banner = make('textarea');
@@ -483,7 +483,7 @@ export function settingsDialog(options: {
             toggle('Characters typed', 'statusTyped');
             toggle('Time since Windows started', 'statusUptime');
             toggle('Current folder', 'statusFolder');
-            toggle('Recli version', 'statusVersion');
+            toggle('FlexCmd version', 'statusVersion');
         },
         Statistics() {
             options.statistics().then(totals => {

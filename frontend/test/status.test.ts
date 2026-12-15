@@ -35,7 +35,7 @@ test('only what is turned on is shown', () => {
 test('the totals are listed', () => {
     const totals = {firstUsed: 0, launches: 3, open: 7200, active: 30, longest: 3600, typed: 12345, commands: 8, terminals: 5};
     const shown = Object.fromEntries(statistics(totals));
-    assert.equal(shown['Using Recli since'], '–');
+    assert.equal(shown['Using FlexCmd since'], '–');
     assert.equal(shown['Time open'], '2h 0m');
     assert.equal(shown['Time typing'], 'less than a minute');
     assert.equal(shown['Characters typed'], '12,345');
@@ -55,7 +55,7 @@ test('release notes lose what the box cannot use', () => {
 });
 
 test('the version is shown only when asked for', () => {
-    assert.deepEqual(items({...none, statusVersion: true}, readings).map(item => item.text), ['Recli 1.2.3']);
+    assert.deepEqual(items({...none, statusVersion: true}, readings).map(item => item.text), ['FlexCmd 1.2.3']);
     assert.deepEqual(items(none, readings), []);
 });
 

@@ -4,12 +4,12 @@ import (
 	"os"
 	"path/filepath"
 
-	"recli/internal/conpty"
-	"recli/internal/datadir"
-	"recli/internal/setup"
+	"flexcmd/internal/conpty"
+	"flexcmd/internal/datadir"
+	"flexcmd/internal/setup"
 )
 
-// consoleFolder is where the pseudo console Recli brings is to be loaded from,
+// consoleFolder is where the pseudo console FlexCmd brings is to be loaded from,
 // or "" to use the one in Windows. An administrator window takes it only from
 // the installed copy, which ordinary programs cannot change: anywhere else, one
 // of them could put its own code there for the administrator to run.
@@ -28,7 +28,7 @@ func consoleFolder(exe string, admin, installed bool) string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(local, "Recli", "conpty-"+conpty.Version)
+	return filepath.Join(local, "FlexCmd", "conpty-"+conpty.Version)
 }
 
 // pseudoConsole loads it. nil, for Windows' own, if anything goes wrong: a

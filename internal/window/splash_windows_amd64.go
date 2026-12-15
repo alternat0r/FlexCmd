@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	splashClass = "RecliSplash"
+	splashClass = "FlexCmdSplash"
 
 	wsPopup        = 0x80000000
 	wsExTopmost    = 0x00000008
@@ -201,7 +201,7 @@ func paintSplash(hwnd uintptr) {
 	// The sizes follow the screen: the numbers are for 96 dots to the inch,
 	// and the window was made larger on a sharper screen.
 	line := int32(splash.scale)
-	write("Recli", 44*splash.scale, rect{0, 8 * line, width, height - 34*line}, dtCenter|dtVCenter|dtSingleLine)
+	write("FlexCmd", 44*splash.scale, rect{0, 8 * line, width, height - 34*line}, dtCenter|dtVCenter|dtSingleLine)
 	write("Starting", 18*splash.scale, rect{0, height - 42*line, width, height - 10*line}, dtCenter|dtVCenter|dtSingleLine)
 }
 

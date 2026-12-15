@@ -15,7 +15,7 @@ const events: Record<string, string> = {
     opened: 'Terminal opened',
     closed: 'Terminal closed',
     exited: 'Shell ended',
-    ended: 'Closed with Recli',
+    ended: 'Closed with FlexCmd',
 };
 
 function duration(seconds = 0): string {

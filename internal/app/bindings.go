@@ -4,20 +4,20 @@ package app
 // internal/window; these only offer it to the page.
 
 import (
-	"recli/internal/desktop"
-	"recli/internal/window"
+	"flexcmd/internal/desktop"
+	"flexcmd/internal/window"
 )
 
-// AutoStart reports whether this Recli starts when the user signs in.
+// AutoStart reports whether this FlexCmd starts when the user signs in.
 func (a *App) AutoStart() bool { return desktop.AutoStart() }
 
 // SetAutoStart turns starting at sign-in on or off.
 func (a *App) SetAutoStart(on bool) error { return desktop.SetAutoStart(on) }
 
-// InExplorer reports whether "Open in Recli" is offered.
+// InExplorer reports whether "Open in FlexCmd" is offered.
 func (a *App) InExplorer() bool { return desktop.InExplorer() }
 
-// SetInExplorer offers "Open in Recli" or stops offering it.
+// SetInExplorer offers "Open in FlexCmd" or stops offering it.
 func (a *App) SetInExplorer(on bool) error { return desktop.SetInExplorer(on) }
 
 // EnablePopouts takes over the making of new windows. false means it could not.

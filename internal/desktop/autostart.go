@@ -1,5 +1,5 @@
-// Package desktop is how Recli takes part in Windows: starting at sign-in,
-// "Open in Recli" in Explorer, and the folder it is asked to open.
+// Package desktop is how FlexCmd takes part in Windows: starting at sign-in,
+// "Open in FlexCmd" in Explorer, and the folder it is asked to open.
 package desktop
 
 import (
@@ -18,9 +18,9 @@ const (
 	approvedKey = `Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`
 )
 
-var startName = "Recli" // the tests use another
+var startName = "FlexCmd" // the tests use another
 
-// AutoStart reports whether this Recli starts when the user signs in.
+// AutoStart reports whether this FlexCmd starts when the user signs in.
 func AutoStart() bool {
 	command, err := startCommand()
 	if err != nil {
@@ -46,7 +46,7 @@ func switchedOff() bool {
 	return err == nil && len(mark) > 0 && mark[0]&1 == 1
 }
 
-// SetAutoStart adds Recli to the list or takes it off.
+// SetAutoStart adds FlexCmd to the list or takes it off.
 func SetAutoStart(on bool) error {
 	// Either way a mark left by Task Manager no longer applies.
 	if key, err := registry.OpenKey(registry.CURRENT_USER, approvedKey, registry.SET_VALUE); err == nil {

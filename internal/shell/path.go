@@ -1,5 +1,5 @@
 // Package shell knows which program each shell name means and how to start it
-// so that it reports back to Recli.
+// so that it reports back to FlexCmd.
 package shell
 
 import (
@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// Names are the shells Recli knows, whether or not this computer has them.
+// Names are the shells FlexCmd knows, whether or not this computer has them.
 var Names = []string{"powershell", "cmd", "gitbash", "wsl"}
 
 // Known says whether name is one of them.

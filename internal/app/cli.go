@@ -11,20 +11,22 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"recli/internal/conpty"
-	"recli/internal/datadir"
-	"recli/internal/setup"
+	"flexcmd/internal/conpty"
+	"flexcmd/internal/datadir"
+	"flexcmd/internal/desktop"
+	"flexcmd/internal/legacy"
+	"flexcmd/internal/setup"
 )
 
-const usage = `Recli %s
+const usage = `FlexCmd %s
 
-  recli                  open Recli
-  recli <folder>         open a terminal there
-  recli --install        install for everyone on this computer
-  recli --uninstall      remove it; settings and history are kept
-  recli --portable       keep settings beside the program, from now on
-  recli --version        say which version this is
-  recli --licences       print the licences of what is built in
+  flexcmd                  open FlexCmd
+  flexcmd <folder>         open a terminal there
+  flexcmd --install        install for everyone on this computer
+  flexcmd --uninstall      remove it; settings and history are kept
+  flexcmd --portable       keep settings beside the program, from now on
+  flexcmd --version        say which version this is
+  flexcmd --licences       print the licences of what is built in
 
 Add --quiet to --install or --uninstall to be asked nothing.`
 
@@ -33,7 +35,7 @@ type commandLine struct {
 	action  string // "install", "uninstall", "version", "help", "licences" or ""
 	update  bool   // install over the copy that asked for it, then start that
 	quiet   bool
-	waiting uint32 // the Recli that started this one
+	waiting uint32 // the FlexCmd that started this one
 }
 
 // parseCommand reads the arguments. A copy named like an installer, started with
@@ -78,7 +80,7 @@ func HandleArguments(files Files, args []string) (handled bool, code int) {
 	}
 	c := parseCommand(exe, args)
 	for _, arg := range args {
-		if arg == "--portable" {
+		if _, already := datadir.Portable(); arg == "--portable" && !already {
 			dir := filepath.Join(filepath.Dir(exe), datadir.PortableName)
 			if err := os.MkdirAll(dir, 0o755); err != nil {
 				show("A portable folder could not be made here:\n"+err.Error(), iconError)
@@ -124,15 +126,20 @@ func (c commandLine) change(exe string, files Files) int {
 		setup.Wait(c.waiting, 30_000) // so that it is not running when started again
 	}
 	if err := setup.Install(exe, version(), files.Licence); err != nil {
-		c.tell("Recli was not installed:\n"+err.Error(), iconError)
+		c.tell("FlexCmd was not installed:\n"+err.Error(), iconError)
 		return 1
+	}
+	// What administrator windows saved under the old name, while there is the
+	// leave to move it.
+	if !legacy.Installed() {
+		desktop.MigrateAdmin()
 	}
 	dir, err := setup.Folder()
 	if err != nil {
 		return 1
 	}
-	if c.update || (!c.quiet && ask("Recli "+version()+" is installed, in the Start menu and on the desktop.\n\nOpen it now?")) {
-		if err := setup.StartAsUser(filepath.Join(dir, "recli.exe")); err != nil {
+	if c.update || (!c.quiet && ask("FlexCmd "+version()+" is installed, in the Start menu and on the desktop.\n\nOpen it now?")) {
+		if err := setup.StartAsUser(filepath.Join(dir, "flexcmd.exe")); err != nil {
 			c.tell("It could not be started: "+err.Error(), iconError)
 		}
 	}
@@ -140,24 +147,24 @@ func (c commandLine) change(exe string, files Files) int {
 }
 
 func (c commandLine) uninstall(exe string) int {
-	if !c.quiet && !ask("Remove Recli from this computer?\n\nSettings and history are kept.") {
+	if !c.quiet && !ask("Remove FlexCmd from this computer?\n\nSettings and history are kept.") {
 		return int(windows.ERROR_CANCELLED)
 	}
 	dir, err := setup.Folder()
 	if err != nil {
 		return 1
 	}
-	if setup.Running(filepath.Join(dir, "recli.exe"), c.waiting) {
-		c.tell("Close Recli, then remove it again.", iconError)
+	if setup.Running(filepath.Join(dir, "flexcmd.exe"), c.waiting) {
+		c.tell("Close FlexCmd, then remove it again.", iconError)
 		return 1
 	}
 	finish, err := setup.Uninstall(exe)
 	if err != nil {
-		c.tell("Recli was not removed:\n"+err.Error(), iconError)
+		c.tell("FlexCmd was not removed:\n"+err.Error(), iconError)
 		return 1
 	}
 	// Told before the program is deleted, which cannot be while this waits.
-	c.tell("Recli was removed.", iconInformation)
+	c.tell("FlexCmd was removed.", iconInformation)
 	if err := finish(); err != nil {
 		return 1
 	}
@@ -182,7 +189,7 @@ func (c commandLine) tell(text string, icon uint32) {
 func show(text string, icon uint32) int32 {
 	const foreground = 0x10000
 	body, _ := windows.UTF16PtrFromString(text)
-	title, _ := windows.UTF16PtrFromString("Recli")
+	title, _ := windows.UTF16PtrFromString("FlexCmd")
 	answer, _ := windows.MessageBox(0, body, title, icon|foreground)
 	return answer
 }

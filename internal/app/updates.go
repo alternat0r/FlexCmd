@@ -15,16 +15,16 @@ import (
 
 	wails "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"recli/internal/setup"
-	"recli/internal/update"
+	"flexcmd/internal/setup"
+	"flexcmd/internal/update"
 
 	"golang.org/x/sys/windows"
 )
 
-// updateRepository is "owner/name" on GitHub, and must be public for Recli to
-// read it. If empty, Recli does not look for updates. A build can change it:
+// updateRepository is "owner/name" on GitHub, and must be public for FlexCmd to
+// read it. If empty, FlexCmd does not look for updates. A build can change it:
 //
-//	wails build -ldflags "-X recli/internal/app.updateRepository=owner/name"
+//	wails build -ldflags "-X flexcmd/internal/app.updateRepository=owner/name"
 var updateRepository = "alternat0r/recli"
 
 // projectFile is wails.json, which Run is given.
@@ -58,7 +58,7 @@ func (a *App) CheckForUpdate() (update.Update, error) {
 }
 
 // InstallUpdate downloads the newest release, puts it in place of this one and
-// closes Recli: an installed copy has the new one install itself, and any other
+// closes FlexCmd: an installed copy has the new one install itself, and any other
 // has its own file replaced. How far the download has got is sent to the web
 // side as "update-progress". As with closing, it returns false if a close password is set and this
 // is not it.

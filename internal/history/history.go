@@ -1,4 +1,4 @@
-// Package history keeps what happened in Recli's terminals, one JSON record to a
+// Package history keeps what happened in FlexCmd's terminals, one JSON record to a
 // line, so that a crash can spoil at most the last one.
 package history
 
@@ -13,7 +13,7 @@ import (
 	"slices"
 	"sync"
 
-	"recli/internal/datadir"
+	"flexcmd/internal/datadir"
 )
 
 // Record is one command, or one terminal opening or closing.

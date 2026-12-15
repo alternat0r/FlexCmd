@@ -4,7 +4,7 @@ package window
 
 import "context"
 
-// Recli's own pane windows are written for x64 only. Elsewhere panes move to the
+// FlexCmd's own pane windows are written for x64 only. Elsewhere panes move to the
 // web view's ordinary windows.
 
 func EnablePopouts(context.Context) bool { return false }

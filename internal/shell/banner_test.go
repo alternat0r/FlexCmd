@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"recli/internal/banner"
-	"recli/internal/pty"
+	"flexcmd/internal/banner"
+	"flexcmd/internal/pty"
 )
 
 // Command Prompt reads the banner's text as part of a command line, so check that
@@ -68,7 +68,7 @@ func printedByCmd(t *testing.T, lines []string) {
 			t.Errorf("missing %q in %q", line, output.String())
 		}
 	}
-	if strings.Contains(output.String(), "RECLI_") {
+	if strings.Contains(output.String(), "FLEXCMD_") {
 		t.Errorf("a variable name was printed: %q", output.String())
 	}
 }
@@ -91,7 +91,7 @@ func TestEveryBannerStyleCanBePrinted(t *testing.T) {
 func TestCmdRunsNothingFromTheBanner(t *testing.T) {
 	// The shell starts in the temporary folder, so a command run from the text
 	// would leave this file there.
-	const name = "recli-banner-ran.txt"
+	const name = "flexcmd-banner-ran.txt"
 	marker := filepath.Join(os.TempDir(), name)
 	os.Remove(marker)
 	t.Cleanup(func() { // also looked for if the banner is never printed

@@ -6,7 +6,7 @@ import (
 )
 
 func TestAnAdministratorLoadsOnlyFromTheInstalledCopy(t *testing.T) {
-	const exe = `C:\Somewhere\recli.exe`
+	const exe = `C:\Somewhere\flexcmd.exe`
 	if got := consoleFolder(exe, true, false); got != "" {
 		t.Errorf("not installed, as administrator: %s", got)
 	}
@@ -16,7 +16,7 @@ func TestAnAdministratorLoadsOnlyFromTheInstalledCopy(t *testing.T) {
 		}
 	}
 	t.Setenv("LocalAppData", `C:\Users\x\AppData\Local`)
-	if got := consoleFolder(exe, false, false); filepath.Dir(got) != `C:\Users\x\AppData\Local\Recli` {
+	if got := consoleFolder(exe, false, false); filepath.Dir(got) != `C:\Users\x\AppData\Local\FlexCmd` {
 		t.Errorf("not installed: %s", got)
 	}
 }

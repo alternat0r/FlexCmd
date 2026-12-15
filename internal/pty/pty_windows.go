@@ -1,5 +1,5 @@
 // Package pty runs a program inside a Windows pseudo console (ConPTY): the one
-// Recli brings, or else the one in Windows.
+// FlexCmd brings, or else the one in Windows.
 package pty
 
 import (
@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"recli/internal/conpty"
+	"flexcmd/internal/conpty"
 )
 
 // bundled is the pseudo console to use in place of Windows', if there is one.
@@ -22,7 +22,7 @@ var bundled *conpty.API
 // before the first.
 func Use(api *conpty.API) { bundled = api }
 
-// Bundled says whether Recli's own is in use.
+// Bundled says whether FlexCmd's own is in use.
 func Bundled() bool { return bundled != nil }
 
 // PTY is one running program and its pseudo console.

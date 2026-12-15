@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"recli/internal/settings"
-	"recli/internal/stats"
+	"flexcmd/internal/settings"
+	"flexcmd/internal/stats"
 )
 
 const (

@@ -1,9 +1,9 @@
-// Package window is what Recli does with Windows' own windows: a pane's window
+// Package window is what FlexCmd does with Windows' own windows: a pane's window
 // of its own, and minimising to the system tray.
 package window
 
 // A pane's own window. Left to itself the web view puts window.open in a window
-// with an address bar, so Recli makes the window and hands the web view a view
+// with an address bar, so FlexCmd makes the window and hands the web view a view
 // of its own to put there. The page keeps its hold on it, as it must: the pane
 // is moved across, not reloaded.
 //
@@ -215,8 +215,8 @@ func enablePopouts(ctx context.Context) error {
 	return <-done
 }
 
-// The page asks for a window with the address about:blank#recli-ID-WIDTHxHEIGHT.
-var popAddress = regexp.MustCompile(`^about:blank#recli-(\d+)-(\d+)x(\d+)$`)
+// The page asks for a window with the address about:blank#flexcmd-ID-WIDTHxHEIGHT.
+var popAddress = regexp.MustCompile(`^about:blank#flexcmd-(\d+)-(\d+)x(\d+)$`)
 
 func newWindowRequested(args uintptr) {
 	var uri *uint16
@@ -289,7 +289,7 @@ func newWindowRequested(args uintptr) {
 	}
 }
 
-const popClass = "RecliPane"
+const popClass = "FlexCmdPane"
 
 // windowClass is what Windows is told about a kind of window.
 type windowClass struct {
@@ -328,7 +328,7 @@ func createPopWindow(width, height int) uintptr {
 	const overlappedWindow, useDefault = 0x00cf0000 | 0x02000000, 0x80000000
 	hwnd, _, _ := createWindow.Call(0,
 		uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(popClass))),
-		uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("Recli"))),
+		uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("FlexCmd"))),
 		overlappedWindow, useDefault, useDefault, uintptr(width), uintptr(height),
 		0, 0, 0, 0)
 	if hwnd == 0 {

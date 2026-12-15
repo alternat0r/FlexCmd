@@ -14,7 +14,7 @@ function steps(keys: Record<string, string>): Step[] {
     const key = (action: string, lead = ' (', end = ')') => (keys[action] ? `${lead}${keys[action]}${end}` : '');
     return [
         {
-            title: 'Welcome to Recli',
+            title: 'Welcome to FlexCmd',
             text: ['A terminal with split panes, labels and a retro screen.', 'This tour takes less than a minute.'],
         },
         {
@@ -52,7 +52,7 @@ function steps(keys: Record<string, string>): Step[] {
         {
             title: 'That is all',
             text: [
-                'When you come back, Recli offers your panes and labels again.',
+                'When you come back, FlexCmd offers your panes and labels again.',
                 'To see this tour again, open Settings and choose Show tutorial.',
             ],
         },
@@ -94,7 +94,7 @@ export function tutorial(keys: Record<string, string>, closed: () => void) {
         back.hidden = at === 0;
         const last = at === all.length - 1;
         skip.hidden = last;
-        next.textContent = last ? 'Start using Recli' : 'Next';
+        next.textContent = last ? 'Start using FlexCmd' : 'Next';
         light(step.target);
     };
     const close = () => {

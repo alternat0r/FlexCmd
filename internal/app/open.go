@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"recli/internal/links"
+	"flexcmd/internal/links"
 )
 
 // FindPaths says which of these pieces of a line begin with a file or folder

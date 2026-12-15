@@ -6,13 +6,14 @@ import (
 	"os"
 	"path/filepath"
 
-	"recli/internal/datadir"
-	"recli/internal/desktop"
-	"recli/internal/pty"
-	"recli/internal/settings"
-	"recli/internal/setup"
-	"recli/internal/update"
-	"recli/internal/window"
+	"flexcmd/internal/datadir"
+	"flexcmd/internal/desktop"
+	"flexcmd/internal/legacy"
+	"flexcmd/internal/pty"
+	"flexcmd/internal/settings"
+	"flexcmd/internal/setup"
+	"flexcmd/internal/update"
+	"flexcmd/internal/window"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -36,15 +37,23 @@ func Run(files Files) error {
 	defer window.StopSplash()
 
 	projectFile = files.Project
+	// What an earlier copy, named Recli, left in Windows. Before anything is read.
+	if !legacy.Installed() {
+		if isAdmin() {
+			desktop.MigrateAdmin()
+		} else {
+			desktop.MigrateEntries()
+		}
+	}
 	app := NewApp()
 	app.startShell = startShell(os.Args[1:])
 	app.openFolder = desktop.OpenFolder(os.Args[1:])
 
-	title := "Recli"
+	title := "FlexCmd"
 	platform := &windows.Options{}
 	pty.Use(pseudoConsole())
 	if isAdmin() {
-		title = "Recli (Administrator)"
+		title = "FlexCmd (Administrator)"
 		// Not beside a portable copy, where any program could get at it.
 		platform.WebviewUserDataPath = protectWebView()
 	} else if dir, ok := datadir.Portable(); ok {

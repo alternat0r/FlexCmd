@@ -16,7 +16,7 @@ test('PowerShell listings', () => {
         ['l----          10/12/2026   2:30 PM                latest', ['link:latest']],
         ['-a----        10/12/2026   2:30 PM             92 .gitignore', []],
         ['Mode                 LastWriteTime         Length Name', []],
-        ['    Directory: E:\\projects\\recli', ['heading:Directory: E:\\projects\\recli']],
+        ['    Directory: E:\\projects\\flexcmd', ['heading:Directory: E:\\projects\\flexcmd']],
     ] as const) {
         assert.deepEqual(coloured(line), want, line);
     }
@@ -30,7 +30,7 @@ test('Command Prompt listings', () => {
         ['10.12.2026  15:43           1.048.576 backup.7z', ['archive:backup.7z']],
         ['10/12/2026  03:43 PM    <JUNCTION>     Application Data [C:\\Users\\x]', ['link:Application Data']],
         ['10/12/2026  03:43 PM               772 LICENSE', []],
-        [' Directory of E:\\projects\\recli', ['heading:Directory of E:\\projects\\recli']],
+        [' Directory of E:\\projects\\flexcmd', ['heading:Directory of E:\\projects\\flexcmd']],
         [' Volume in drive E is NVME', []],
         ['               8 File(s)         21,345 bytes', []],
     ] as const) {

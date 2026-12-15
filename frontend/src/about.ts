@@ -1,4 +1,4 @@
-// What Recli is and which version this is, with where to read more.
+// What FlexCmd is and which version this is, with where to read more.
 
 import {BrowserOpenURL, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import iconUrl from './assets/icon.png';
@@ -25,9 +25,9 @@ export function showAbout(options: {
     const overlay = make('div', 'settings quit about');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'About Recli');
+    overlay.setAttribute('aria-label', 'About FlexCmd');
 
-    const details = `Recli ${options.version} · Windows build ${options.windowsBuild}${options.admin ? ' · Administrator' : ''}`;
+    const details = `FlexCmd ${options.version} · Windows build ${options.windowsBuild}${options.admin ? ' · Administrator' : ''}`;
     const icon = make('img');
     Object.assign(icon, {src: iconUrl, alt: ''});
     const list = make('nav');
@@ -58,7 +58,7 @@ export function showAbout(options: {
     footer.append(copy, close);
 
     const box = make('div', 'box');
-    box.append(icon, make('h1', '', 'Recli'), make('p', 'tagline', 'Reincarnate Command Line Interface'),
+    box.append(icon, make('h1', '', 'FlexCmd'), make('p', 'tagline', 'Flexible Cmd'),
         make('p', 'version', details), list,
         make('p', 'credits', 'Free software under the Apache License 2.0.\nBuilt with Go, Wails, xterm.js and the VT323 font.'),
         message, footer);
