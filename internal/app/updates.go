@@ -25,7 +25,7 @@ import (
 // read it. If empty, FlexCmd does not look for updates. A build can change it:
 //
 //	wails build -ldflags "-X flexcmd/internal/app.updateRepository=owner/name"
-var updateRepository = "alternat0r/recli"
+var updateRepository = "alternat0r/FlexCmd"
 
 // projectFile is wails.json, which Run is given.
 var projectFile []byte

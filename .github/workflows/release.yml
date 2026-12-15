@@ -45,16 +45,9 @@ jobs:
       - run: go test ./...
       - run: npm test --prefix frontend
 
-      # Copies from before the program was renamed look for it under the old name.
-      - name: Add the old name
-        shell: bash
-        run: cp build/bin/flexcmd.exe build/bin/recli.exe
-
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: |
-            build/bin/flexcmd.exe
-            build/bin/recli.exe
+          subject-path: build/bin/flexcmd.exe
 
       - name: Publish
         shell: bash
@@ -63,5 +56,4 @@ jobs:
         run: >
           gh release create "$GITHUB_REF_NAME"
           build/bin/flexcmd.exe
-          build/bin/recli.exe
           --title "FlexCmd ${GITHUB_REF_NAME#v}" --generate-notes --latest --verify-tag

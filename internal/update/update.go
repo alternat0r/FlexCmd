@@ -32,7 +32,6 @@ type Source struct {
 	client    *http.Client
 	latest    string // the address describing the newest release
 	downloads string // what the address of every download starts with
-	renamed   string // or this, should the repository take the program's new name
 	current   string
 }
 
@@ -41,12 +40,7 @@ func GitHub(repository, current string) (Source, error) {
 	if repository == "" {
 		return Source{}, errors.New("this copy of FlexCmd was built without a place to get updates from")
 	}
-	renamed := ""
-	if repository == "alternat0r/recli" {
-		renamed = "https://github.com/alternat0r/flexcmd/releases/download/"
-	}
 	return Source{
-		renamed: renamed,
 		client: &http.Client{
 			Timeout: 10 * time.Minute,
 			CheckRedirect: func(request *http.Request, via []*http.Request) error {
@@ -123,7 +117,7 @@ func (s Source) Check(ctx context.Context) (Update, Asset, error) {
 		if file.Name != name {
 			continue
 		}
-		if !startsWith(file.URL, s.downloads) && (s.renamed == "" || !startsWith(file.URL, s.renamed)) {
+		if !startsWith(file.URL, s.downloads) {
 			return Update{}, Asset{}, errors.New("the download is not where it should be")
 		}
 		notes := []rune(strings.TrimSpace(release.Notes))

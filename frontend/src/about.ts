@@ -4,7 +4,7 @@ import {BrowserOpenURL, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import iconUrl from './assets/icon.png';
 import {button, closePopover, make} from './ui';
 
-const home = 'https://github.com/alternat0r/recli';
+const home = 'https://github.com/alternat0r/FlexCmd';
 const links: [string, string][] = [
     ['Website', home],
     ['What’s new', `${home}/releases`],

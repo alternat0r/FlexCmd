@@ -1,8 +1,8 @@
 # FlexCmd
 
-[![Tests](https://github.com/alternat0r/recli/actions/workflows/tests.yml/badge.svg)](https://github.com/alternat0r/recli/actions/workflows/tests.yml)
-[![Latest release](https://img.shields.io/github/v/release/alternat0r/recli?color=2ea043)](https://github.com/alternat0r/recli/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/alternat0r/recli/total?color=2ea043)](https://github.com/alternat0r/recli/releases)
+[![Tests](https://github.com/alternat0r/FlexCmd/actions/workflows/tests.yml/badge.svg)](https://github.com/alternat0r/FlexCmd/actions/workflows/tests.yml)
+[![Latest release](https://img.shields.io/github/v/release/alternat0r/FlexCmd?color=2ea043)](https://github.com/alternat0r/FlexCmd/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/alternat0r/FlexCmd/total?color=2ea043)](https://github.com/alternat0r/FlexCmd/releases)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d4)
 ![Built with Go](https://img.shields.io/badge/built%20with-Go-00add8)
@@ -10,7 +10,7 @@
 
 **Flexible Cmd**: a retro-looking Windows terminal with split panes, for PowerShell and Command Prompt.
 
-FlexCmd was called Recli up to version 0.39.2. Installing it over Recli, or updating from within Recli, carries your settings, history, saved layouts and Explorer menu entry over to the new name.
+FlexCmd was called Recli up to version 0.39.2. Installing it over Recli, with the command below, carries your settings, history, saved layouts and Explorer menu entry over to the new name. Recli itself cannot update to it, as its releases are no longer at the address it looks at.
 
 <a href="https://www.youtube.com/shorts/2eg57IUZSZo">
   <img src="https://img.youtube.com/vi/2eg57IUZSZo/maxresdefault.jpg" width="100%" alt="A short video of FlexCmd: three labelled panes running commands over a lake wallpaper, with the CRT effect on">
@@ -86,12 +86,12 @@ FlexCmd was called Recli up to version 0.39.2. Installing it over Recli, or upda
 In PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/alternat0r/recli/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/alternat0r/FlexCmd/main/install.ps1 | iex
 ```
 
 [The script](install.ps1) downloads the latest release, checks it against GitHub's SHA-256 fingerprint and has FlexCmd install itself; Windows asks before anything is installed. Close FlexCmd first if you have it open. Running a script straight from the internet means trusting it, so read it first if you like.
 
-Or download `flexcmd.exe` from the [latest release](https://github.com/alternat0r/recli/releases/latest). It is the whole program, and there is no separate installer:
+Or download `flexcmd.exe` from the [latest release](https://github.com/alternat0r/FlexCmd/releases/latest). It is the whole program, and there is no separate installer:
 
 | To | Do this |
 |---|---|
@@ -171,7 +171,7 @@ Run `release.bat` on `main` with no changes waiting to be committed. It raises t
 
 Releases built this way carry a signed record of the commit and workflow that made them. To check a download:
 
-    gh attestation verify flexcmd.exe --repo alternat0r/recli
+    gh attestation verify flexcmd.exe --repo alternat0r/FlexCmd
 
 ## Privacy
 

@@ -67,4 +67,4 @@ None of this is sent anywhere by FlexCmd, except as screen text to your AI serve
 
 ## Changes and questions
 
-Changes to this policy appear in this file, and its history on GitHub shows what changed. For questions, [open an issue](https://github.com/alternat0r/recli/issues). Issues are public, so do not put private information in them.
+Changes to this policy appear in this file, and its history on GitHub shows what changed. For questions, [open an issue](https://github.com/alternat0r/FlexCmd/issues). Issues are public, so do not put private information in them.

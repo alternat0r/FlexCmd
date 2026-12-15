@@ -1,6 +1,6 @@
 # Installs the latest release of FlexCmd. In PowerShell:
 #
-#   irm https://raw.githubusercontent.com/alternat0r/recli/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/alternat0r/FlexCmd/main/install.ps1 | iex
 #
 # It downloads FlexCmd from the latest release, checks it against the SHA-256 that
 # GitHub records for it, and has it install itself. Windows asks before it does.
@@ -12,7 +12,7 @@
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue' # the bar makes Windows PowerShell's downloads very slow
 
-    $repository = 'alternat0r/recli'
+    $repository = 'alternat0r/FlexCmd'
     # Releases from before the program was renamed from Recli hold it under the
     # old name, and those up to 0.34.0 hold only an installer.
     $names = 'flexcmd.exe', 'recli.exe', 'recli-amd64-installer.exe'
