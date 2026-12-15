@@ -85,6 +85,21 @@ export function classify(line: string): Span[] {
     return span(start, kind);
 }
 
+// Programs that draw their own screen, chat and code among it, in the colours
+// they choose. Recli's colouring keeps out of their way.
+const selfColoured = new Set(['claude', 'claude-code', 'codex', 'gemini', 'gemini-cli', 'aider', 'opencode', 'copilot']);
+
+// coloursItself says whether a command line starts one of them.
+export function coloursItself(command: string): boolean {
+    return command.split(/&&|\|\||[;|]/).some(part => {
+        const words = part.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
+        // What only says how to start the program that follows.
+        while (words.length && /^(?:&|call|start|npx|bunx|pnpx|wsl|winpty|[A-Za-z_]\w*=.*|-.*)$/i.test(words[0]!)) words.shift();
+        const name = (words[0] ?? '').replace(/^["']|["']$/g, '').split(/[\\/]/).pop()!;
+        return selfColoured.has(name.toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, ''));
+    });
+}
+
 // What the colouring needs of an xterm.js terminal.
 export interface Terminal {
     readonly rows: number;
@@ -133,7 +148,15 @@ export class Colorizer {
     update() {
         const buffer = this.terminal.buffer.active;
         // A full-screen program colours itself.
-        if (!this.enabled() || buffer.type === 'alternate') return;
+        if (buffer.type === 'alternate') return;
+        if (!this.enabled()) {
+            // What has been coloured stays so, until something else is written there.
+            for (const entry of [...this.painted]) {
+                const line = entry.marker.line;
+                if (entry.marker.isDisposed || buffer.getLine(line)?.translateToString(true) !== entry.text) this.erase(entry);
+            }
+            return;
+        }
         this.painted = this.painted.filter(entry => !entry.marker.isDisposed);
         const byLine = new Map(this.painted.map(entry => [entry.marker.line, entry]));
 

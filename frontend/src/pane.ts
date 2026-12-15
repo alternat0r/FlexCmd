@@ -3,7 +3,7 @@
 import {tip} from './tooltip';
 import {Terminal} from '@xterm/xterm';
 import {Animator, type Mode, isReply} from './animate';
-import {Colorizer} from './colorize';
+import {Colorizer, coloursItself} from './colorize';
 import {room} from './cramped';
 import {bang} from './gunfire';
 import {Gunner} from './shoot';
@@ -14,7 +14,7 @@ import {aiPanel} from './aiPanel';
 import {ai} from '../wailsjs/go/models';
 import {completion, instructions, invocation, recent, shade} from './assistant';
 import {pieces} from './paths';
-import {remember, rest, typedOn} from './suggest';
+import {entered, remember, rest, typedOn} from './suggest';
 import {FitAddon} from '@xterm/addon-fit';
 import {SearchAddon} from '@xterm/addon-search';
 import {FindBar} from './findBar';
@@ -125,6 +125,7 @@ export class Pane {
     readonly element = document.createElement('section');
     session = 0;
     running = false; // whether the shell is alive
+    private ownColours = false; // a program that colours itself is running
     shell: Shell;
     colour: string;
 
@@ -194,7 +195,7 @@ export class Pane {
             cols: () => this.terminal.cols,
             fullScreen: () => this.terminal.buffer.active.type === 'alternate',
         }, () => this.outputEffect());
-        this.colorizer = new Colorizer(this.terminal, () => this.settings.colorOutput);
+        this.colorizer = new Colorizer(this.terminal, () => this.multiColour);
         this.terminal.onRender(() => this.colorizer.update());
         this.ghost.hidden = true;
         this.terminal.onRender(() => this.offer());
@@ -362,6 +363,9 @@ export class Pane {
                 this.enterForAI();
                 return;
             }
+            if (data === '\r' && this.running && coloursItself(entered(this.shell, this.terminal.buffer.active))) {
+                this.standBack(true);
+            }
             if (data === '\r' && this.shell === 'cmd' && this.running) this.noteEntered();
             const session = this.session;
             this.send(() => Write(session, data));
@@ -388,6 +392,7 @@ export class Pane {
         this.animator.clear();
         this.terminal.reset();
         this.running = true;
+        this.standBack(false);
         this.conversation = [];
         this.macro = this.settings.aiName;
         this.token = crypto.randomUUID();
@@ -515,7 +520,7 @@ export class Pane {
     // setColour recolours this pane only: terminal, label and title bar.
     setColour(colour: string) {
         this.colour = colour;
-        const shades = terminalTheme(colour, this.settings.scheme, this.settings.colorOutput);
+        const shades = terminalTheme(colour, this.settings.scheme, this.multiColour);
         // Over a wallpaper the terminal has no background of its own: the pane's
         // lets the picture through.
         this.terminal.options.theme = this.settings.wallpaper === 'none'
@@ -525,6 +530,18 @@ export class Pane {
         // A named scheme brings its own screen colour.
         if (this.settings.scheme !== 'phosphor') this.element.style.setProperty('--screen', shades.background);
         this.showLook();
+    }
+
+    private get multiColour() {
+        return this.settings.colorOutput && !this.ownColours;
+    }
+
+    // standBack leaves the colours to a program that chooses its own, such as
+    // Claude Code, until the prompt is back.
+    private standBack(on: boolean) {
+        if (this.ownColours === on) return;
+        this.ownColours = on;
+        this.setColour(this.colour);
     }
 
     // setPopped changes the title bar to suit a window of its own, where there
@@ -744,6 +761,7 @@ export class Pane {
     private folderReport(data: string): boolean {
         if (!data.startsWith('9;')) return false;
         this.finishEntered();
+        this.standBack(false); // the prompt is back
         const folder = data.slice(2).replace(/^"|"$/g, '');
         if (folder !== this.folder) {
             this.folder = folder;

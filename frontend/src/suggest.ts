@@ -61,6 +61,18 @@ export interface Screen {
     getLine(y: number): Line | undefined;
 }
 
+// entered reads the command up to the cursor, as Enter is pressed. What is
+// after the cursor is left out: the shell's own suggestion may be there.
+export function entered(shell: string, screen: Screen): string {
+    if (screen.type === 'alternate') return '';
+    let row = screen.baseY + screen.cursorY;
+    let line = screen.getLine(row)?.translateToString(false, 0, screen.cursorX) ?? '';
+    while (row > 0 && screen.getLine(row)?.isWrapped) {
+        line = screen.getLine(--row)!.translateToString(false) + line;
+    }
+    return typedAfter(shell, line);
+}
+
 // typedOn reads the command being typed. It is '' unless the cursor is at its
 // end, which is the only place where more can be added.
 export function typedOn(shell: string, screen: Screen): string {

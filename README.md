@@ -60,7 +60,7 @@
 
 **Typing and output**
 - Suggests the rest of a command from your history; **Tab** completes it.
-- Multi-colour `dir` and `ls` listings, errors and warnings.
+- Multi-colour `dir` and `ls` listings, errors and warnings. While Claude Code, Codex, Gemini, aider, opencode or Copilot runs, the pane keeps to its own colour.
 - Optional **Typing** or **Hacker decode** output animation.
 - Highlight to copy, right-click to paste, a warning before risky pastes, Ctrl+click links.
 - A short tutorial for first-time users, which you can replay from Settings.

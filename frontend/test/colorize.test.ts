@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-import {classify} from '../src/colorize.ts';
+import {classify, coloursItself} from '../src/colorize.ts';
 
 // What is coloured, and as what.
 const coloured = (line: string) => classify(line).map(s => `${s.kind}:${line.slice(s.start, s.start + s.length)}`);
@@ -44,4 +44,14 @@ test('errors and warnings, but not words in passing', () => {
     assert.equal(classify('WARNING: this is deprecated')[0].kind, 'warning');
     assert.deepEqual(classify('PS C:\\> echo no errors here'), []);
     assert.deepEqual(classify('errors.go'), []);
+});
+
+test('programs that colour themselves are known by how they are started', () => {
+    for (const command of ['claude', 'claude --resume', 'CLAUDE.exe', 'cd app; claude', 'dir && codex',
+        '& "C:\\Program Files\\x\\claude.cmd" -p hi', 'npx -y @anthropic-ai/claude-code', 'FOO=1 aider', 'wsl claude']) {
+        assert.ok(coloursItself(command), command);
+    }
+    for (const command of ['', 'dir', 'type claude.txt', 'cd claude', 'git log --grep claude', 'claudette', 'echo claude']) {
+        assert.ok(!coloursItself(command), command);
+    }
 });
