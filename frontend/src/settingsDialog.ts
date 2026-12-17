@@ -370,6 +370,10 @@ export function settingsDialog(options: {
             choose('Window size', 'windowSize', [['small', 'Small (800 × 600)'], ['normal', 'Normal (1024 × 768)'], ['large', 'Large (1280 × 900)'], ['huge', 'Very large (1600 × 1000)']]);
             toggle('Always on top', 'alwaysOnTop');
             toggle('Minimise to tray', 'minimiseToTray');
+            toggle('Warn of a pending Windows update', 'warnPendingUpdate');
+            toggle('Hold off Windows restart', 'guardRestart');
+            content.append(make('p', 'hint', 'When Windows is about to restart, shut down or sign out, FlexCmd stops it and warns you. '
+                + 'Windows then lets you cancel or go on regardless.'));
             toggle('Offer to restore session', 'restoreSession');
             toggle('Check for updates', 'checkUpdates');
             const check = button('plain', 'Check now');

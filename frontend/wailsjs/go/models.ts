@@ -255,6 +255,8 @@ export namespace settings {
 	    windowSize: string;
 	    alwaysOnTop: boolean;
 	    minimiseToTray: boolean;
+	    guardRestart: boolean;
+	    warnPendingUpdate: boolean;
 	    startFolder: string;
 	    rightClickPaste: boolean;
 	    warnMultiLinePaste: boolean;
@@ -332,6 +334,8 @@ export namespace settings {
 	        this.windowSize = source["windowSize"];
 	        this.alwaysOnTop = source["alwaysOnTop"];
 	        this.minimiseToTray = source["minimiseToTray"];
+	        this.guardRestart = source["guardRestart"];
+	        this.warnPendingUpdate = source["warnPendingUpdate"];
 	        this.startFolder = source["startFolder"];
 	        this.rightClickPaste = source["rightClickPaste"];
 	        this.warnMultiLinePaste = source["warnMultiLinePaste"];

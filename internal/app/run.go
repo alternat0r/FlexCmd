@@ -91,6 +91,7 @@ func Run(files Files) error {
 			if exe, err := os.Executable(); err == nil {
 				go setup.RemoveOld(exe)
 			}
+			window.GuardSession(app.guardRestart.Load, app.restartHeld)
 			window.StartTray(title, files.Font, app.toTray.Load)
 		},
 		OnBeforeClose: app.beforeClose,

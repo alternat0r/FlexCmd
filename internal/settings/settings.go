@@ -88,8 +88,14 @@ type Settings struct {
 	WindowSize  string `json:"windowSize"`  // "small", "normal", "large" or "huge"
 	AlwaysOnTop bool   `json:"alwaysOnTop"` // keep the window above others
 	// MinimiseToTray hides a minimised window, leaving an icon by the clock.
-	MinimiseToTray bool   `json:"minimiseToTray"`
-	StartFolder    string `json:"startFolder"` // where shells start; "" is the home folder
+	MinimiseToTray bool `json:"minimiseToTray"`
+	// GuardRestart stops Windows restarting, shutting down or signing out while
+	// FlexCmd is open, and says so. Windows then offers to go on regardless.
+	GuardRestart bool `json:"guardRestart"`
+	// WarnPendingUpdate says so when Windows is waiting to restart for an update,
+	// which it may do at any time.
+	WarnPendingUpdate bool   `json:"warnPendingUpdate"`
+	StartFolder       string `json:"startFolder"` // where shells start; "" is the home folder
 
 	RightClickPaste    bool   `json:"rightClickPaste"`    // right-click with nothing selected pastes
 	WarnMultiLinePaste bool   `json:"warnMultiLinePaste"` // ask before pasting several lines
@@ -149,9 +155,11 @@ func Default() Settings {
 		TypingSound:      true,
 		TypingVolume:     50,
 
-		CheckUpdates: true,
-		Suggestions:  true,
-		ColorOutput:  true,
+		GuardRestart:      true,
+		WarnPendingUpdate: true,
+		CheckUpdates:      true,
+		Suggestions:       true,
+		ColorOutput:       true,
 
 		LaunchMode: "windowed",
 		WindowSize: "normal",

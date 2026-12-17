@@ -16,6 +16,7 @@ import (
 
 	"flexcmd/internal/banner"
 	"flexcmd/internal/history"
+	"flexcmd/internal/pending"
 	"flexcmd/internal/pty"
 	"flexcmd/internal/shell"
 	"flexcmd/internal/sysinfo"
@@ -42,6 +43,8 @@ type App struct {
 	// randomBanner picks the banner's lettering anew each time.
 	randomBanner atomic.Bool
 	toTray       atomic.Bool // minimising hides the window by the clock
+	guardRestart atomic.Bool // Windows ending the session is held off
+	warnPending  atomic.Bool // a Windows update waiting for a restart is said
 
 	asking sync.Map // the answers awaited from the AI: id to context.CancelFunc
 
@@ -56,6 +59,8 @@ func NewApp() *App {
 	a.confirmClose.Store(true)
 	a.keepHistory.Store(true)
 	a.showBanner.Store(true)
+	a.guardRestart.Store(true)
+	a.warnPending.Store(true)
 	return a
 }
 
@@ -89,6 +94,38 @@ func (a *App) beforeClose(ctx context.Context) bool {
 	return err == nil && answer != "Yes"
 }
 
+// restartHeld runs when Windows wanted to end the session and was told to wait.
+// The page says so, so that the choice Windows offers is understood.
+func (a *App) restartHeld() {
+	if a.ctx != nil {
+		runtime.EventsEmit(a.ctx, "restart-held")
+	}
+}
+
+// watchPendingUpdate says once when Windows begins waiting to restart for an
+// update, and again if it comes round to waiting after a restart.
+func (a *App) watchPendingUpdate(ctx context.Context) {
+	// The first look waits for the page to be listening.
+	wait := 15 * time.Second
+	said := false
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		wait = 5 * time.Minute
+		waiting := pending.Update()
+		if waiting && !said && a.warnPending.Load() {
+			runtime.EventsEmit(ctx, "update-pending")
+			said = true
+		}
+		if !waiting {
+			said = false
+		}
+	}
+}
+
 // CloseAsked records that the web side is showing the close question.
 func (a *App) CloseAsked() { a.unanswered.Store(false) }
 
@@ -106,6 +143,7 @@ func (a *App) Quit(password string) bool {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.counter.start()
+	go a.watchPendingUpdate(ctx)
 }
 
 func (a *App) shutdown(context.Context) {

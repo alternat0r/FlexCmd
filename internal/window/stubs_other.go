@@ -16,6 +16,9 @@ func PopoutTitle(int, string)            {}
 func StartTray(string, []byte, func() bool) {}
 func StopTray()                             {}
 
+// Nor does it hold off Windows restarting.
+func GuardSession(func() bool, func()) {}
+
 // Nor a loading window of Windows' own, before the web view is up.
 func StartSplash([]byte) {}
 func StopSplash()        {}

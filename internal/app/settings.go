@@ -54,6 +54,8 @@ func (a *App) readSettings() Preferences {
 	a.randomBanner.Store(loaded.RandomBanner)
 	a.bannerText.Store(loaded.BannerText)
 	a.toTray.Store(loaded.MinimiseToTray)
+	a.guardRestart.Store(loaded.GuardRestart)
+	a.warnPending.Store(loaded.WarnPendingUpdate)
 	if err != nil {
 		return Preferences{Settings: loaded, Problem: err.Error()}
 	}
@@ -142,5 +144,7 @@ func (a *App) SaveSettings(next settings.Settings) error {
 	a.randomBanner.Store(next.RandomBanner)
 	a.bannerText.Store(next.BannerText)
 	a.toTray.Store(next.MinimiseToTray)
+	a.guardRestart.Store(next.GuardRestart)
+	a.warnPending.Store(next.WarnPendingUpdate)
 	return nil
 }

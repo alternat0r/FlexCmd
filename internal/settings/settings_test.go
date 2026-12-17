@@ -144,3 +144,21 @@ func TestAnUpdateKeepsTheUsersSettings(t *testing.T) {
 		t.Errorf("a new user is not shown the tutorial: %v", err)
 	}
 }
+
+func TestRestartIsHeldOffByDefault(t *testing.T) {
+	if !Default().WarnPendingUpdate {
+		t.Error("the default should warn of a pending update")
+	}
+	if !Default().GuardRestart {
+		t.Error("the default should hold Windows' restart off")
+	}
+	// A file from before there was the choice gets the default too.
+	got, err := Parse([]byte(`{"shell":"powershell"}`))
+	if err != nil || !got.GuardRestart {
+		t.Errorf("an older file: %v, %v", got.GuardRestart, err)
+	}
+	got, _ = Parse([]byte(`{"guardRestart":false}`))
+	if got.GuardRestart {
+		t.Error("turning it off in the file should stick")
+	}
+}

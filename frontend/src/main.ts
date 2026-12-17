@@ -1253,6 +1253,16 @@ EventsOn('close-requested', () => {
     confirmQuit().catch(report);
 });
 
+// Windows was about to restart, shut down or sign out, and was held off.
+EventsOn('restart-held', () => {
+    report('Windows tried to restart or shut down, and FlexCmd held it off. Use Windows\' own choice to cancel it or go on regardless.');
+});
+
+// Windows has installed an update and is waiting to restart, which it may do any time.
+EventsOn('update-pending', () => {
+    report('A Windows update is waiting for a restart, and Windows may restart without asking. Save your work and restart when it suits you.');
+});
+
 // Looking quietly: being offline, or nothing published yet, is not worth saying.
 const lookQuietly = async () => {
     if (updatable && (await Preferences()).settings.checkUpdates) await findUpdate();

@@ -17,6 +17,9 @@ const (
 	trayCallback = 0x8000 + 1 // WM_APP: the mouse on the icon
 	trayQuit     = 0x8000 + 2 // WM_APP: the application is ending
 
+	queryEndSession = 0x0011 // WM_QUERYENDSESSION: Windows is about to restart, shut down or sign out
+	endSession      = 0x0016 // WM_ENDSESSION: it has gone ahead (wide is not 0) or been called off
+
 	menuShow = 1
 	menuQuit = 2
 )
@@ -38,6 +41,8 @@ var (
 	trackMenu           = user32.NewProc("TrackPopupMenu")
 	destroyMenu         = user32.NewProc("DestroyMenu")
 	getCursorPos        = user32.NewProc("GetCursorPos")
+	blockReasonCreate   = user32.NewProc("ShutdownBlockReasonCreate")
+	blockReasonDestroy  = user32.NewProc("ShutdownBlockReasonDestroy")
 	showWindowAsync     = user32.NewProc("ShowWindowAsync")
 )
 
@@ -66,6 +71,17 @@ var tray struct {
 	bigIcon uintptr // for the balloon
 	font    []byte  // VT323, for the balloon
 }
+
+// guard is set before StartTray. It is read on the tray's thread.
+var guard struct {
+	wanted func() bool // whether the setting asks for the restart to be held off
+	held   func()      // tells the page that it was
+}
+
+// GuardSession holds off Windows restarting, shutting down or signing out while
+// wanted says so, and calls held when it has. Windows shows what is in the way
+// and offers to go on regardless, which is the user's choice to make.
+func GuardSession(wanted func() bool, held func()) { guard.wanted, guard.held = wanted, held }
 
 // StartTray watches for the main window, named title, being minimised, and
 // hides it if wanted says so. font is VT323, for the note that says where it went.
@@ -213,6 +229,22 @@ func createTrayWindow() uintptr {
 				closeBalloon()
 				removeIcon()
 				user32.NewProc("PostQuitMessage").Call(0)
+				return 0
+			case queryEndSession:
+				if guard.wanted == nil || !guard.wanted() {
+					break
+				}
+				// The reason is what Windows shows beside this program's name.
+				reason := windows.StringToUTF16Ptr("FlexCmd is open. Everything running in its panes will end.")
+				blockReasonCreate.Call(hwnd, uintptr(unsafe.Pointer(reason)))
+				if guard.held != nil {
+					go guard.held()
+				}
+				return 0 // FALSE: not yet
+			case endSession:
+				if wide == 0 { // called off, by this or by another program
+					blockReasonDestroy.Call(hwnd)
+				}
 				return 0
 			case taskbarCreated:
 				if tray.main != 0 && !addIcon() {
