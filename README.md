@@ -12,11 +12,9 @@
 
 FlexCmd was called Recli up to version 0.39.2. Installing it over Recli, with the command below, carries your settings, history, saved layouts and Explorer menu entry over to the new name. Recli itself cannot update to it, as its releases are no longer at the address it looks at.
 
-<a href="https://www.youtube.com/shorts/2eg57IUZSZo">
-  <img src="https://img.youtube.com/vi/2eg57IUZSZo/maxresdefault.jpg" width="100%" alt="A short video of FlexCmd: three labelled panes running commands over a lake wallpaper, with the CRT effect on">
-</a>
+<img src="docs/screenshots/hero.png" width="100%" alt="FlexCmd: three labelled panes with a CRT effect over a night-lake wallpaper, with tabs along the top">
 
-▶ [Watch FlexCmd in action on YouTube](https://www.youtube.com/shorts/2eg57IUZSZo)
+**Documentation:** the [full user guide](docs/user-guide.md) covers every feature, setting and key.
 
 ## Features
 
@@ -161,7 +159,7 @@ You need [Go](https://go.dev/dl/), [Node.js](https://nodejs.org/) and Wails (`go
 | `internal/` (the rest) | Shells, settings, history, banner, updates and Windows integration |
 | `frontend/` | The interface (TypeScript and xterm.js) and its tests |
 | `build/` | Icon and Windows details |
-| `docs/` | [Original design](docs/design.md) and screenshots |
+| `docs/` | The [user guide](docs/user-guide.md), the [original design](docs/design.md) and screenshots |
 
 ## Release
 

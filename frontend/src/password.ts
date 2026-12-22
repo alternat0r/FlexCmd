@@ -16,6 +16,7 @@ export function ask(options: {
     fields: string[]; // one password box for each
     working?: string; // said while submit is busy, if it may take a while
     plain?: boolean; // the fields are ordinary text, not passwords
+    values?: string[]; // what the fields start with, selected so typing replaces it
     // progress shows how far submit has got, from 0 to 1, and says so.
     submit(values: string[], progress: (done: number, said: string) => void): Promise<string>;
     abandon?(): void; // the question was cancelled while submit was busy
@@ -27,10 +28,10 @@ export function ask(options: {
     overlay.setAttribute('role', 'alertdialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', options.title);
-    const inputs = options.fields.map(name => {
+    const inputs = options.fields.map((name, at) => {
         const input = make('input');
         Object.assign(input, {type: options.plain ? 'text' : 'password', placeholder: name, ariaLabel: name,
-            autocomplete: 'off', spellcheck: false});
+            autocomplete: 'off', spellcheck: false, value: options.values?.[at] ?? ''});
         return input;
     });
     const message = make('p', 'message');
@@ -110,6 +111,7 @@ export function ask(options: {
 
         document.body.append(overlay);
         (inputs[0] ?? (options.ready ? accept : cancel)).focus();
+        inputs[0]?.select();
     });
 }
 

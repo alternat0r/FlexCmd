@@ -362,9 +362,11 @@ async function renameTab(renamed: Tab) {
     if (busy() || !renamed) return;
     await ask({
         title: `Rename “${tabName(renamed)}”`, text: 'Leave it empty to number the tab.',
-        action: 'Rename', fields: ['Name'], plain: true,
+        action: 'Rename', fields: ['Name'], plain: true, values: [tabName(renamed)],
         submit: async ([typed]) => {
-            renamed.name = typed.trim().slice(0, MAX_TAB_NAME);
+            const name = typed.trim().slice(0, MAX_TAB_NAME);
+            // "Tab 2" left as it was is still a numbered tab.
+            renamed.name = name === `Tab ${renamed.number}` ? '' : name;
             return '';
         },
     });
