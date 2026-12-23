@@ -931,7 +931,7 @@ let settingsOpen = false;
 const checkByHand = () => findUpdate().catch(error => `Could not check: ${String(error).replace(/^Error: /, '')}`);
 
 function about() {
-    showAbout({version, windowsBuild, admin, checkForUpdate: updatable ? checkByHand : undefined});
+    showAbout({version, windowsBuild, admin, typed: typedEver, checkForUpdate: updatable ? checkByHand : undefined});
 }
 
 // The layout is saved first, to be there at the next ordinary start.

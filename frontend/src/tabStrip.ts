@@ -18,6 +18,7 @@ export class TabStrip {
     private dragged = false; // the button being let go has moved a tab
     private order: object[] = []; // the tabs as last shown
     private held?: object; // the one being dragged
+    private watching?: HTMLElement; // the bar whose height is followed
 
     constructor(events: TabStrip['events']) {
         this.events = events;
@@ -31,10 +32,11 @@ export class TabStrip {
     // show draws the tabs. A lone tab needs no showing, only the button. Those
     // there are kept, so that the second click of a double-click finds its tab.
     show(tabs: {colour: string}[], names: string[], current: number, keys: Record<string, string>) {
+        this.follow();
         // Where each tab is on the screen, if any is about to change places.
-        const was = new Map<object, number>();
+        const was = new Map<object, DOMRect>();
         if (tabs.length !== this.order.length || tabs.some((tab, at) => tab !== this.order[at])) {
-            Array.from(this.list.children).forEach((element, at) => was.set(this.order[at], element.getBoundingClientRect().left));
+            Array.from(this.list.children).forEach((element, at) => was.set(this.order[at], element.getBoundingClientRect()));
         }
         this.order = [...tabs];
         const wanted = names.length > 1 ? names.length : 0;
@@ -64,11 +66,21 @@ export class TabStrip {
     }
 
     // slide brings a tab to its place from where it was on the screen.
-    private slide(element: HTMLElement, from: number | undefined) {
+    private slide(element: HTMLElement, from: DOMRect | undefined) {
         element.getAnimations().forEach(animation => animation.cancel());
-        const by = from === undefined ? 0 : from - element.getBoundingClientRect().left;
-        if (Math.abs(by) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        element.animate([{transform: `translateX(${by}px)`}, {transform: 'none'}], {duration: SLIDE, easing: 'ease-out'});
+        const now = element.getBoundingClientRect();
+        const x = from ? from.left - now.left : 0, y = from ? from.top - now.top : 0;
+        if (Math.hypot(x, y) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        element.animate([{transform: `translate(${x}px, ${y}px)`}, {transform: 'none'}], {duration: SLIDE, easing: 'ease-out'});
+    }
+
+    // follow keeps the workspace below the title bar, which is as tall as the
+    // rows of tabs need.
+    private follow() {
+        const bar = this.element.parentElement;
+        if (!bar || this.watching === bar) return;
+        this.watching = bar;
+        new ResizeObserver(() => document.documentElement.style.setProperty('--titlebar', `${bar.offsetHeight}px`)).observe(bar);
     }
 
     // nameOf is what a list about a tab opens by.
@@ -103,7 +115,8 @@ export class TabStrip {
         if (down.button !== 0) return;
         const tab = this.order[from];
         // Where on the tab it was taken hold of.
-        const grip = down.clientX - this.list.children[from].getBoundingClientRect().left;
+        const first = this.list.children[from].getBoundingClientRect();
+        const gripX = down.clientX - first.left, gripY = down.clientY - first.top;
         let lifted: HTMLElement | undefined; // the element now showing it
         const putDown = () => {
             lifted?.classList.remove('held');
@@ -111,7 +124,7 @@ export class TabStrip {
             lifted = undefined;
         };
         const move = (event: PointerEvent) => {
-            if (!this.dragged && Math.abs(event.clientX - down.clientX) < 6) return; // a click, not a drag
+            if (!this.dragged && Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < 6) return; // a click, not a drag
             if (!this.dragged) {
                 this.dragged = true;
                 this.held = tab;
@@ -120,29 +133,33 @@ export class TabStrip {
             }
             let at = this.order.indexOf(tab);
             if (at < 0) return; // closed meanwhile
-            // Tabs are all of one width. It goes no further than either end,
-            // and changes places once more than half way over another.
-            const {left} = this.list.getBoundingClientRect();
-            const width = (this.list.children[at] as HTMLElement).offsetWidth;
-            const last = this.list.children.length - 1;
-            const x = Math.min(left + last * width, Math.max(left, event.clientX - grip));
-            const to = Math.min(last, Math.round((x - left) / width));
-            if (to !== at) {
+            // The tab is carried by the pointer, and changes places with the one
+            // its middle is over. Where the others are is read with it set down.
+            if (lifted) {
+                lifted.style.removeProperty('transform');
+                lifted.classList.remove('held');
+            }
+            const places = Array.from(this.list.children as HTMLCollectionOf<HTMLElement>).map(element => element.getBoundingClientRect());
+            const x = event.clientX - gripX, y = event.clientY - gripY;
+            const cx = x + places[at].width / 2, cy = y + places[at].height / 2;
+            const to = places.findIndex(p => cx >= p.left && cx < p.right && cy >= p.top && cy < p.bottom);
+            if (to >= 0 && to !== at) {
                 putDown();
                 this.events.move(at, to);
                 at = this.order.indexOf(tab);
             }
             lifted = this.list.children[at] as HTMLElement;
             lifted.getAnimations().forEach(animation => animation.cancel());
+            const home = lifted.getBoundingClientRect();
             lifted.classList.add('held');
-            lifted.style.transform = `translateX(${x - left - at * width}px)`;
+            lifted.style.transform = `translate(${x - home.left}px, ${y - home.top}px)`;
         };
         const up = () => {
             this.element.classList.remove('dragging');
             this.held = undefined;
             // Let go, it settles into its place.
             const element = lifted;
-            const from = element?.getBoundingClientRect().left;
+            const from = element?.getBoundingClientRect();
             putDown();
             if (element) this.slide(element, from);
             window.removeEventListener('pointermove', move);

@@ -12,10 +12,23 @@ const links: [string, string][] = [
     ['Licence', `${home}/blob/main/LICENSE`],
 ];
 
+// MILLION is the count of keys that earns the badge.
+export const MILLION = 1_000_000;
+
+// badge is the mark of a user who has typed a million keys or more, to show
+// beside the version; there is none before that.
+function badge(typed: number): HTMLElement[] {
+    if (typed < MILLION) return [];
+    const mark = make('p', 'badge', `★ Million Keys Club · ${typed.toLocaleString()} keys typed`);
+    mark.title = `${typed.toLocaleString()} keys typed in FlexCmd`;
+    return [mark];
+}
+
 export function showAbout(options: {
     version: string;
     windowsBuild: number;
     admin: boolean;
+    typed: number; // keys pressed in all, over every run
     checkForUpdate?(): Promise<string>; // says what it found; not there where updates are not offered
 }) {
     if (document.querySelector('.quit')) return;
@@ -59,7 +72,7 @@ export function showAbout(options: {
 
     const box = make('div', 'box');
     box.append(icon, make('h1', '', 'FlexCmd'), make('p', 'tagline', 'Flexible Cmd'),
-        make('p', 'version', details), list,
+        make('p', 'version', details), ...badge(options.typed), list,
         make('p', 'credits', 'Free software under the Apache License 2.0.\nBuilt with Go, Wails, xterm.js and the VT323 font.'),
         message, footer);
     overlay.append(box);

@@ -1274,8 +1274,8 @@ header {
     position: absolute;
     inset: 0 0 auto;
     display: flex;
-    align-items: center;
-    height: var(--titlebar, 32px);
+    align-items: flex-start;
+    min-height: 32px; /* a row taller for each row of tabs; --titlebar follows it */
     background: color-mix(in srgb, var(--phosphor) 10%, var(--screen));
     border-bottom: 1px solid color-mix(in srgb, var(--phosphor) 30%, var(--screen));
     box-sizing: border-box;
@@ -1292,7 +1292,7 @@ header {
     width: 20px;
     height: 20px;
     flex: none;
-    margin: 0 8px;
+    margin: 6px 8px;
     background: url('./assets/icon.png') center / contain no-repeat;
 }
 
@@ -1300,6 +1300,7 @@ header {
     flex: 0 1 auto;
     margin-right: 10px;
     overflow: hidden;
+    line-height: 32px;
     white-space: nowrap;
     font: 19px VT323, "Cascadia Mono", monospace;
     letter-spacing: 1px;
@@ -1315,7 +1316,8 @@ header {
     flex: none;
     align-items: center;
     justify-content: center;
-    align-self: stretch;
+    align-self: flex-start;
+    height: 32px;
     width: 46px;
     padding: 0;
     background: none;
@@ -1343,10 +1345,10 @@ header {
 
 /* The icon opens About. */
 #titlebar button.logo {
-    align-self: center;
+    align-self: flex-start;
     width: 20px;
     height: 20px;
-    margin: 0 8px;
+    margin: 6px 8px;
     background: url('./assets/icon.png') center / contain no-repeat;
     cursor: pointer;
 }
@@ -1969,21 +1971,24 @@ body.broadcasting .pane:not(.popped)::after {
 #titlebar .tabstrip {
     display: flex;
     flex: 1;
+    flex-wrap: wrap; /* a row more, when the tabs fill the one */
     align-self: stretch;
+    align-content: flex-start;
     min-width: 0;
 }
 
+/* The strip lays the tabs out, so that they wrap and the + follows the last. */
 .tabstrip .tabs {
-    display: flex;
-    min-width: 0;
-    overflow: hidden;
+    display: contents;
 }
 
 .tabstrip .tab {
     display: flex;
     flex: 0 1 auto;
     width: 150px;
+    height: 32px;
     min-width: 0;
+    box-sizing: border-box;
     border-right: 1px solid color-mix(in srgb, var(--phosphor) 30%, var(--screen));
     opacity: 0.6;
 }
@@ -2019,6 +2024,8 @@ body.broadcasting .pane:not(.popped)::after {
 }
 
 #titlebar .tabstrip button {
+    align-self: stretch;
+    height: auto;
     width: auto;
     font: 12px "Segoe UI", sans-serif;
 }
@@ -2048,6 +2055,7 @@ body.broadcasting .pane:not(.popped)::after {
 }
 
 #titlebar .tabstrip .tab-add {
+    height: 32px;
     width: 30px;
     font-size: 16px;
 }
@@ -2430,4 +2438,18 @@ body.broadcasting .pane:not(.popped)::after {
     min-width: 0;
     padding: 0 10px;
     white-space: nowrap;
+}
+
+/* The badge of a million keys typed, in the About box. */
+.about .badge {
+    display: inline-block;
+    margin: 4px auto 10px;
+    padding: 3px 12px;
+    border: 1px solid #f5c542;
+    border-radius: 999px;
+    background: color-mix(in srgb, #f5c542 14%, var(--screen));
+    color: #f5c542;
+    font: 14px "Segoe UI", sans-serif;
+    text-shadow: 0 0 6px color-mix(in srgb, #f5c542 60%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, #f5c542 35%, transparent);
 }
