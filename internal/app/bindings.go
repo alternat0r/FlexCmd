@@ -14,6 +14,12 @@ func (a *App) AutoStart() bool { return desktop.AutoStart() }
 // SetAutoStart turns starting at sign-in on or off.
 func (a *App) SetAutoStart(on bool) error { return desktop.SetAutoStart(on) }
 
+// OnPath reports whether "flexcmd" can be typed in a shell opened from now on.
+func (a *App) OnPath() bool { return desktop.OnPath() }
+
+// SetOnPath puts this FlexCmd's folder on the user's PATH, or takes it off.
+func (a *App) SetOnPath(on bool) error { return desktop.SetOnPath(on) }
+
 // InExplorer reports whether "Open in FlexCmd" is offered.
 func (a *App) InExplorer() bool { return desktop.InExplorer() }
 

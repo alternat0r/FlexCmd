@@ -60,6 +60,10 @@ export function ImportSettings():Promise<app.Imported>;
 
 export function InExplorer():Promise<boolean>;
 
+export function OnPath():Promise<boolean>;
+
+export function SetOnPath(arg1:boolean):Promise<void>;
+
 export function InstallShell(arg1:string):Promise<string>;
 
 export function InstallUpdate(arg1:string):Promise<boolean>;

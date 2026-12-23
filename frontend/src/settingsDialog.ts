@@ -5,7 +5,7 @@ import {format} from './keys';
 import {editPassword} from './password';
 import {presets, schemes, swatch} from './theme';
 import {button, closePopover, colorField, make, selectField, textField} from './ui';
-import {AdminAI, AllowAdminAI, ForbidAdminAI, AIModels, HasAIKey, SaveAIKey, AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, SetAutoStart, SetInExplorer} from '../wailsjs/go/app/App';
+import {AdminAI, AllowAdminAI, ForbidAdminAI, AIModels, HasAIKey, SaveAIKey, AutoStart, ChooseFolder, ChooseImage, HasClosePassword, InExplorer, OnPath, SetAutoStart, SetInExplorer, SetOnPath} from '../wailsjs/go/app/App';
 import type {settings} from '../wailsjs/go/models';
 import {statistics, type Totals} from './statusText';
 
@@ -67,6 +67,8 @@ export function settingsDialog(options: {
     let startAtSignIn = false;
     let inExplorer = false;
     let wasInExplorer = false;
+    let onPath = false;
+    let wasOnPath = false;
     let startedAtSignIn = false;
 
     const overlay = make('div', 'settings');
@@ -366,6 +368,13 @@ export function settingsDialog(options: {
             menu.setAttribute('aria-label', 'Open in FlexCmd menu');
             menu.addEventListener('change', () => inExplorer = menu.checked);
             row('Open in FlexCmd menu', menu);
+            const path = make('input');
+            path.type = 'checkbox';
+            path.checked = onPath;
+            path.setAttribute('aria-label', 'Run flexcmd from any command prompt');
+            path.addEventListener('change', () => onPath = path.checked);
+            row('Run "flexcmd" from any command prompt', path);
+            content.append(make('p', 'hint', 'Adds FlexCmd\'s folder to your user PATH, so typing flexcmd in cmd.exe or PowerShell opens it. Command prompts opened from now on will have it; ones already open will not.'));
             choose('Window opens', 'launchMode', [['windowed', 'In a window'], ['maximized', 'Maximised'], ['fullscreen', 'Full screen']]);
             choose('Window size', 'windowSize', [['small', 'Small (800 × 600)'], ['normal', 'Normal (1024 × 768)'], ['large', 'Large (1280 × 900)'], ['huge', 'Very large (1600 × 1000)']]);
             toggle('Always on top', 'alwaysOnTop');
@@ -530,6 +539,10 @@ export function settingsDialog(options: {
                 await SetInExplorer(inExplorer);
                 wasInExplorer = inExplorer;
             }
+            if (onPath !== wasOnPath) {
+                await SetOnPath(onPath);
+                wasOnPath = onPath;
+            }
             return true;
         } catch (error) {
             message.textContent = `Not saved: ${error}`;
@@ -571,7 +584,8 @@ export function settingsDialog(options: {
     render();
     document.body.append(overlay);
     save.focus();
-    Promise.all([AutoStart(), InExplorer()]).then(([on, listed]) => {
+    Promise.all([AutoStart(), InExplorer(), OnPath()]).then(([on, listed, listedPath]) => {
+        onPath = wasOnPath = listedPath;
         startAtSignIn = startedAtSignIn = on;
         inExplorer = wasInExplorer = listed;
         render();

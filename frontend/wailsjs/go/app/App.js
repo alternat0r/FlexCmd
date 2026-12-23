@@ -102,6 +102,14 @@ export function ImportSettings() {
   return window['go']['app']['App']['ImportSettings']();
 }
 
+export function OnPath() {
+  return window['go']['app']['App']['OnPath']();
+}
+
+export function SetOnPath(arg1) {
+  return window['go']['app']['App']['SetOnPath'](arg1);
+}
+
 export function InExplorer() {
   return window['go']['app']['App']['InExplorer']();
 }
