@@ -25,3 +25,9 @@ test('sizes read plainly', () => {
     assert.equal(fileSize(5 * 1024 ** 2), '5.0 MB');
     assert.equal(fileSize(3 * 1024 ** 3), '3.0 GB');
 });
+
+test('a file slow to compare is named', async () => {
+    const {comparison, SLOW_TO_COMPARE} = await import('../src/openFiles.ts');
+    assert.equal(comparison(['a'], [10]), '');
+    assert.match(comparison(['a', 'b'], [SLOW_TO_COMPARE + 1, 5]), /^a is large/);
+});

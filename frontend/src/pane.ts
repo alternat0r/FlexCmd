@@ -19,7 +19,7 @@ import {FitAddon} from '@xterm/addon-fit';
 import {SearchAddon} from '@xterm/addon-search';
 import {FindBar} from './findBar';
 
-import {AskAIInShell, BeginAI, StopAI, InstallShell, Shells, FindPaths, OpenPath, PathSize, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
+import {AskAIInShell, BeginAI, StopAI, InstallShell, Shells, FindPaths, OpenPath, PathSize, ReadText, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {cycleSeconds, emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
@@ -28,7 +28,8 @@ import {findLinks, pasteWarning} from './paste';
 import type {SavedPane} from './session';
 import {applyColour, presets, swatch, terminalTheme} from './theme';
 import type {settings as models} from '../wailsjs/go/models';
-import {MOST_FILES, warning} from './openFiles';
+import {showCompare} from './compareDialog';
+import {comparison, MOST_FILES, MOST_TO_COMPARE, warning} from './openFiles';
 import {button, closePopover, colorField, counter, make, menu, textField, toast} from './ui';
 
 export type Shell = 'powershell' | 'cmd' | 'gitbash' | 'wsl';
@@ -687,7 +688,13 @@ export class Pane {
         const open = button('plain', 'Open all');
         const clear = button('plain', 'Clear');
         const count = make('span');
-        this.gathering.append(count, open, clear);
+        const compare = button('plain', 'Compare');
+        compare.title = 'Side by side: choose two or three files';
+        compare.addEventListener('click', () => {
+            const items = Array.from(this.gathered, ([key, written]) => [key.slice(0, key.indexOf('\0')), written] as [string, string]);
+            this.compare(items).catch(error => toast(`Not compared: ${error}`, this.element));
+        });
+        this.gathering.append(count, open, compare, clear);
         open.addEventListener('click', () => {
             const items = Array.from(this.gathered, ([key, written]) => [key.slice(0, key.indexOf('\0')), written] as [string, string]);
             this.openPaths(items).then(opened => {
@@ -706,6 +713,8 @@ export class Pane {
         this.gathering.hidden = this.gathered.size === 0;
         const [count] = Array.from(this.gathering.children) as HTMLElement[];
         count.textContent = `${this.gathered.size} chosen`;
+        const compare = this.gathering.children[2] as HTMLButtonElement;
+        compare.disabled = this.gathered.size < 2 || this.gathered.size > MOST_TO_COMPARE;
         this.gathering.title = Array.from(this.gathered.values()).join('\n');
     }
 
@@ -719,6 +728,27 @@ export class Pane {
             this.gathered.set(key, written);
         }
         this.showGathered();
+    }
+
+    // compare shows two or three files side by side.
+    private async compare(items: [string, string][]) {
+        if (items.length < 2 || items.length > MOST_TO_COMPARE) {
+            toast(`Choose two or three files to compare, not ${items.length}.`, this.element);
+            return;
+        }
+        const sizes = await Promise.all(items.map(([folder, written]) => PathSize(folder, written)));
+        const question = comparison(items.map(([, written]) => written), sizes);
+        if (question && await this.ask(question, ['Compare', 'Cancel'], 1) !== 'Compare') return;
+        const files: {name: string; text: string}[] = [];
+        for (const [folder, written] of items) {
+            try {
+                files.push({name: written, text: await ReadText(folder, written)});
+            } catch (error) {
+                toast(`${written}: ${String(error).replace(/^Error: /, '')}`, this.element);
+                return;
+            }
+        }
+        showCompare(files);
     }
 
     // open shows each of these, after saying a word if they are large or many.

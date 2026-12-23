@@ -186,7 +186,7 @@ The **Shooting** typing effect fires a shot at the cursor for each key, with muz
 - **Right-click pastes** when nothing is selected.
 - **Warn: several lines** and **Warn: large paste** (over 5 KB) ask before a risky paste.
 - **Ctrl+click** opens web addresses in your browser, folders in Explorer and text files in Visual Studio Code if you have it, else Notepad. Other files are only shown where they are; nothing is run.
-- **Ctrl+Shift+click** chooses a file or folder without opening it, and again lets it go. A chip at the foot of the pane counts those chosen; **Open all** opens them together and **Clear** drops them. Up to 50 can be chosen. FlexCmd asks first if a file is over 10 MB or if 8 or more are being opened at once, and the same warning applies to a single Ctrl+click on a large file.
+- **Ctrl+Shift+click** chooses a file or folder without opening it, and again lets it go. A chip at the foot of the pane counts those chosen; **Open all** opens them together and **Clear** drops them. Up to 50 can be chosen. With two or three chosen, **Compare** shows them side by side in a window of their own: the lines are matched up, lines that differ are shaded, missing lines are hatched, and **Next** and **Previous** (or F3) jump between differences. Files over 2 MB, folders and non-text files cannot be compared; FlexCmd asks first about files over 512 KB. FlexCmd asks first if a file is over 10 MB or if 8 or more are being opened at once, and the same warning applies to a single Ctrl+click on a large file.
 - **Focus follows mouse** moves keyboard focus to the pane under the pointer.
 
 ### Banner

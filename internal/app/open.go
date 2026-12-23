@@ -1,10 +1,13 @@
 package app
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"golang.org/x/sys/windows"
@@ -38,6 +41,41 @@ func (a *App) PathSize(folder, written string) int64 {
 		return -1
 	}
 	return info.Size()
+}
+
+// MostToCompare is the largest file that is read to be shown beside another.
+const MostToCompare = 2 << 20
+
+// ReadText gives what FindPaths found, as text, to be compared with another. A
+// folder, a file that is too large and one that is not text are refused.
+func (a *App) ReadText(folder, written string) (string, error) {
+	_, target, ok := links.Find(written, folder)
+	if !ok {
+		return "", errors.New("it is not there any more")
+	}
+	if target.Folder {
+		return "", errors.New("it is a folder")
+	}
+	file, err := os.Open(target.Path)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return "", err
+	}
+	if info.Size() > MostToCompare {
+		return "", errors.New("it is too large to compare here; open it in an editor")
+	}
+	data, err := io.ReadAll(io.LimitReader(file, MostToCompare+1))
+	if err != nil {
+		return "", err
+	}
+	if bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
+		return "", errors.New("it is not a text file")
+	}
+	return strings.ToValidUTF8(string(data), "\uFFFD"), nil
 }
 
 // OpenPath shows what FindPaths found: a folder in Explorer, a text file in an

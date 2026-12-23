@@ -62,6 +62,8 @@ export function InExplorer():Promise<boolean>;
 
 export function OnPath():Promise<boolean>;
 
+export function ReadText(arg1:string,arg2:string):Promise<string>;
+
 export function PathSize(arg1:string,arg2:string):Promise<number>;
 
 export function SetOnPath(arg1:boolean):Promise<void>;

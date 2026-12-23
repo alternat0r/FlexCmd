@@ -102,6 +102,10 @@ export function ImportSettings() {
   return window['go']['app']['App']['ImportSettings']();
 }
 
+export function ReadText(arg1, arg2) {
+  return window['go']['app']['App']['ReadText'](arg1, arg2);
+}
+
 export function PathSize(arg1, arg2) {
   return window['go']['app']['App']['PathSize'](arg1, arg2);
 }
