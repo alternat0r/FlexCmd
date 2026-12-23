@@ -1655,6 +1655,31 @@ body.popout {
     opacity: 1;
 }
 
+/* Files chosen to be opened together, at the foot of the pane. */
+.gathered {
+    position: absolute;
+    right: 20px;
+    bottom: 34px;
+    z-index: 22;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 8px;
+    background: var(--screen);
+    border: 1px solid color-mix(in srgb, var(--phosphor) 60%, var(--screen));
+    border-radius: 3px;
+    color: var(--phosphor);
+    font: 15px/18px VT323, "Cascadia Mono", monospace;
+}
+
+.gathered[hidden] {
+    display: none;
+}
+
+.gathered button {
+    padding: 0 6px;
+}
+
 /* A newer version is waiting. */
 #titlebar button.upgrade {
     width: auto;

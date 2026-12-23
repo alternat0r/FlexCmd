@@ -19,7 +19,7 @@ import {FitAddon} from '@xterm/addon-fit';
 import {SearchAddon} from '@xterm/addon-search';
 import {FindBar} from './findBar';
 
-import {AskAIInShell, BeginAI, StopAI, InstallShell, Shells, FindPaths, OpenPath, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
+import {AskAIInShell, BeginAI, StopAI, InstallShell, Shells, FindPaths, OpenPath, PathSize, Close, Describe, RecordCommand, Resize, Start, Write} from '../wailsjs/go/app/App';
 import {BrowserOpenURL, ClipboardGetText, ClipboardSetText} from '../wailsjs/runtime/runtime';
 import {labelPanel, type Position} from './labelPanel';
 import {cycleSeconds, emptyLabels, MAX_LENGTH, textOn} from './labelStyle';
@@ -28,6 +28,7 @@ import {findLinks, pasteWarning} from './paste';
 import type {SavedPane} from './session';
 import {applyColour, presets, swatch, terminalTheme} from './theme';
 import type {settings as models} from '../wailsjs/go/models';
+import {MOST_FILES, warning} from './openFiles';
 import {button, closePopover, colorField, counter, make, menu, textField, toast} from './ui';
 
 export type Shell = 'powershell' | 'cmd' | 'gitbash' | 'wsl';
@@ -143,6 +144,8 @@ export class Pane {
     private unseen = false; // keys were sent that the screen does not show yet
     private zoom = 0; // added to this pane's font size, until it closes
     private readonly unzoom = button('unzoom'); // shown while zoom is not 0
+    private readonly gathered = new Map<string, string>(); // files chosen with Ctrl+Shift+click, by where they are
+    private readonly gathering = make('div', 'gathered'); // says how many, and opens them
     private readonly slots = new Map<Position, HTMLElement>();
     private folder = ''; // where the shell is, as it last said
     private token = ''; // what this shell's reports of commands must carry
@@ -328,7 +331,8 @@ export class Pane {
             this.focus();
         });
         this.showZoom();
-        this.element.append(header, this.labelBar, this.body, this.unzoom, this.status.element);
+        this.setUpGathering();
+        this.element.append(header, this.labelBar, this.body, this.unzoom, this.gathering, this.status.element);
         this.setColour(this.colour);
     }
 
@@ -666,13 +670,67 @@ export class Pane {
                             text,
                             range: {start: {x: at + 1, y: row}, end: {x: at + text.length, y: row}},
                             activate: (event: MouseEvent) => {
-                                if (event.ctrlKey) OpenPath(folder, text).catch(error => toast(`Not opened: ${error}`, this.element));
+                                if (!event.ctrlKey) return;
+                                if (event.shiftKey) this.gather(folder, text);
+                                else this.openPaths([[folder, text]]).catch(error => toast(`Not opened: ${error}`, this.element));
                             },
                         }];
                     }));
                 }).catch(() => found(undefined));
             },
         });
+    }
+
+    // Ctrl+Shift+click chooses a file, or lets it go; the chip opens those chosen.
+    private setUpGathering() {
+        this.gathering.hidden = true;
+        const open = button('plain', 'Open all');
+        const clear = button('plain', 'Clear');
+        const count = make('span');
+        this.gathering.append(count, open, clear);
+        open.addEventListener('click', () => {
+            const items = Array.from(this.gathered, ([key, written]) => [key.slice(0, key.indexOf('\0')), written] as [string, string]);
+            this.openPaths(items).then(opened => {
+                if (opened) this.gathered.clear();
+                this.showGathered();
+            }).catch(error => toast(`Not opened: ${error}`, this.element));
+        });
+        clear.addEventListener('click', () => {
+            this.gathered.clear();
+            this.showGathered();
+            this.terminal.focus();
+        });
+    }
+
+    private showGathered() {
+        this.gathering.hidden = this.gathered.size === 0;
+        const [count] = Array.from(this.gathering.children) as HTMLElement[];
+        count.textContent = `${this.gathered.size} chosen`;
+        this.gathering.title = Array.from(this.gathered.values()).join('\n');
+    }
+
+    private gather(folder: string, written: string) {
+        const key = `${folder}\0${written}`;
+        if (this.gathered.delete(key)) {
+            // chosen twice is let go
+        } else if (this.gathered.size >= MOST_FILES) {
+            toast(`No more than ${MOST_FILES} at once.`, this.element);
+        } else {
+            this.gathered.set(key, written);
+        }
+        this.showGathered();
+    }
+
+    // open shows each of these, after saying a word if they are large or many.
+    // It resolves with whether they were opened.
+    private async openPaths(items: [string, string][]): Promise<boolean> {
+        const sizes = await Promise.all(items.map(([folder, written]) => PathSize(folder, written)));
+        const question = warning(items.map(([, written]) => written), sizes);
+        if (question && await this.ask(question, ['Open', 'Cancel'], 1) !== 'Open') return false;
+        for (const [folder, written] of items) {
+            await OpenPath(folder, written).catch(error => toast(`${written} not opened: ${error}`, this.element));
+        }
+        return true;
     }
 
     private setUpLinks() {

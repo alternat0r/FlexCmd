@@ -26,6 +26,20 @@ func (a *App) FindPaths(folder string, pieces []string) []string {
 	return found
 }
 
+// PathSize gives the size in bytes of what FindPaths found, or -1 for a folder
+// or something no longer there.
+func (a *App) PathSize(folder, written string) int64 {
+	_, target, ok := links.Find(written, folder)
+	if !ok || target.Folder {
+		return -1
+	}
+	info, err := os.Stat(target.Path)
+	if err != nil {
+		return -1
+	}
+	return info.Size()
+}
+
 // OpenPath shows what FindPaths found: a folder in Explorer, a text file in an
 // editor, and anything else selected where it is. Nothing is run.
 func (a *App) OpenPath(folder, written string) error {

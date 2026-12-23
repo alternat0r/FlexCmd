@@ -62,6 +62,8 @@ export function InExplorer():Promise<boolean>;
 
 export function OnPath():Promise<boolean>;
 
+export function PathSize(arg1:string,arg2:string):Promise<number>;
+
 export function SetOnPath(arg1:boolean):Promise<void>;
 
 export function InstallShell(arg1:string):Promise<string>;
