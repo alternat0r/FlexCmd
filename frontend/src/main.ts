@@ -133,12 +133,19 @@ let effect = settings.effect;
 
 // Problems go in a bar, as shell output would wipe a message in the terminal.
 const notice = document.getElementById('notice')!;
+// They stack, one above another, just over the status bar; a click dismisses one.
 function report(message: unknown) {
-    notice.textContent = `${message} (click to dismiss)`;
+    const text = `${message} (click to dismiss)`;
+    if (Array.from(notice.children).some(child => child.textContent === text)) return; // already said
+    const line = document.createElement('div');
+    line.textContent = text;
+    notice.append(line);
     notice.hidden = false;
 }
-notice.addEventListener('click', () => {
-    notice.hidden = true;
+notice.addEventListener('click', event => {
+    const line = (event.target as Element).closest('#notice > div');
+    if (line) line.remove();
+    notice.hidden = notice.children.length === 0;
     focusCurrent();
 });
 
