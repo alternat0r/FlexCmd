@@ -255,6 +255,7 @@ export namespace settings {
 	    windowSize: string;
 	    alwaysOnTop: boolean;
 	    minimiseToTray: boolean;
+	    singleInstance: boolean;
 	    guardRestart: boolean;
 	    warnPendingUpdate: boolean;
 	    startFolder: string;
@@ -334,6 +335,7 @@ export namespace settings {
 	        this.windowSize = source["windowSize"];
 	        this.alwaysOnTop = source["alwaysOnTop"];
 	        this.minimiseToTray = source["minimiseToTray"];
+	        this.singleInstance = source["singleInstance"];
 	        this.guardRestart = source["guardRestart"];
 	        this.warnPendingUpdate = source["warnPendingUpdate"];
 	        this.startFolder = source["startFolder"];

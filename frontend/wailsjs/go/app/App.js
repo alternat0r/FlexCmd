@@ -102,22 +102,6 @@ export function ImportSettings() {
   return window['go']['app']['App']['ImportSettings']();
 }
 
-export function ReadText(arg1, arg2) {
-  return window['go']['app']['App']['ReadText'](arg1, arg2);
-}
-
-export function PathSize(arg1, arg2) {
-  return window['go']['app']['App']['PathSize'](arg1, arg2);
-}
-
-export function OnPath() {
-  return window['go']['app']['App']['OnPath']();
-}
-
-export function SetOnPath(arg1) {
-  return window['go']['app']['App']['SetOnPath'](arg1);
-}
-
 export function InExplorer() {
   return window['go']['app']['App']['InExplorer']();
 }
@@ -138,8 +122,16 @@ export function LoadSession() {
   return window['go']['app']['App']['LoadSession']();
 }
 
+export function OnPath() {
+  return window['go']['app']['App']['OnPath']();
+}
+
 export function OpenPath(arg1, arg2) {
   return window['go']['app']['App']['OpenPath'](arg1, arg2);
+}
+
+export function PathSize(arg1, arg2) {
+  return window['go']['app']['App']['PathSize'](arg1, arg2);
 }
 
 export function PopoutControl(arg1, arg2) {
@@ -160,6 +152,10 @@ export function Preferences() {
 
 export function Quit(arg1) {
   return window['go']['app']['App']['Quit'](arg1);
+}
+
+export function ReadText(arg1, arg2) {
+  return window['go']['app']['App']['ReadText'](arg1, arg2);
 }
 
 export function RecordCommand(arg1, arg2) {
@@ -224,6 +220,10 @@ export function SetClosePassword(arg1, arg2) {
 
 export function SetInExplorer(arg1) {
   return window['go']['app']['App']['SetInExplorer'](arg1);
+}
+
+export function SetOnPath(arg1) {
+  return window['go']['app']['App']['SetOnPath'](arg1);
 }
 
 export function Shells() {

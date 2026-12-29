@@ -40,3 +40,35 @@ func TestADamagedFileStartsAgain(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 }
+
+// Windows restarting while the file was written can leave it empty or garbled.
+// The totals must come back from the copy, not start again from nothing.
+func TestARestartDuringASaveLosesNothing(t *testing.T) {
+	for name, damage := range map[string][]byte{"empty": nil, "zeros": make([]byte, 64), "cut off": []byte(`{"typed":9`)} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "stats.json")
+			for range 3 {
+				if err := Save(path, Totals{Typed: 1000, Open: 60}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.WriteFile(path, damage, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			// Read at once, as the Statistics page does.
+			if got := Load(path); got.Typed < 2000 {
+				t.Errorf("read after damage: %+v", got)
+			}
+			if err := Save(path, Totals{Typed: 5}); err != nil {
+				t.Fatal(err)
+			}
+			got := Load(path)
+			if got.Typed < 2005 || got.Typed > 3005 || got.FirstUsed == 0 {
+				t.Errorf("after the next save: %+v", got)
+			}
+			if _, err := os.Stat(path + ".damaged"); err != nil && len(damage) > 0 {
+				t.Errorf("the damaged file was not kept aside: %v", err)
+			}
+		})
+	}
+}

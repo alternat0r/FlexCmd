@@ -289,7 +289,8 @@ The clock button (or `Ctrl+Shift+H`) opens the history: each command with its ti
 
 - **Start with Windows:** **Settings → Startup**.
 - **Open in FlexCmd:** adds a menu entry to folders in Explorer. You can also type `flexcmd` in the Run box.
-- **Minimise to tray:** a minimised window hides, leaving an icon by the clock. Click it to bring the window back; right-click it for *Show FlexCmd* and *Quit FlexCmd*.
+- **Minimise to tray:** a minimised window hides, leaving an icon by the clock. Click it to bring the window back; right-click it for *Show FlexCmd* and *Quit FlexCmd*.
+- **Allow one FlexCmd at a time:** starting FlexCmd again brings the window that is already open to the front, restoring it if it is minimised or in the tray, and the new copy ends. It is off by default and takes effect from the next start. A portable copy, a copy in another folder and an administrator window each count as a separate FlexCmd. Anything given to the new copy, such as a folder from **Open in FlexCmd**, is not passed on.
 - **Always on top** keeps the window above others.
 - **Close password:** **Settings → Interaction → Close password** asks for a password before FlexCmd closes. It stops accidents and passers-by, not a determined person. If you forget it, delete the `closePassword` line from the settings file.
 - **Updates:** with **Check for updates** on, FlexCmd looks at GitHub when it starts and once a day, and installs a new version when you agree. **Check now** does it at once.
@@ -339,7 +340,7 @@ Settings are behind the gear in the title bar and are kept in `%APPDATA%\FlexCmd
 
 ![Startup settings](screenshots/settings-startup.png)
 
-Shell at start · Starting folder · Start with Windows · Settings and layouts (export and import) · Open in FlexCmd menu · Window opens · Window size · Always on top · Minimise to tray · Warn of a pending Windows update · Hold off Windows restart · Offer to restore session · Check for updates (and **Check now**) · About · Show tutorial · Banner in new terminals · Random banner style · Your own banner
+Shell at start · Starting folder · Start with Windows · Settings and layouts (export and import) · Open in FlexCmd menu · Window opens · Window size · Always on top · Minimise to tray · Allow one FlexCmd at a time · Warn of a pending Windows update · Hold off Windows restart · Offer to restore session · Check for updates (and **Check now**) · About · Show tutorial · Banner in new terminals · Random banner style · Your own banner
 
 ### Interaction
 

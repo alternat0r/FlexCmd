@@ -16,8 +16,12 @@ func PopoutTitle(int, string)            {}
 func StartTray(string, []byte, func() bool) {}
 func StopTray()                             {}
 
+// Nor is there one copy at a time: any may start.
+func ClaimInstance(string, bool) bool { return true }
+func RestoreOther(string) bool        { return false }
+
 // Nor does it hold off Windows restarting.
-func GuardSession(func() bool, func()) {}
+func GuardSession(func() bool, func(), func()) {}
 
 // Nor a loading window of Windows' own, before the web view is up.
 func StartSplash([]byte) {}

@@ -35,13 +35,24 @@ func (t *Totals) Add(more Totals) {
 	t.Terminals += more.Terminals
 }
 
-// Load reads the totals. A file that is missing or damaged counts as empty.
-func Load(path string) Totals {
+// read gives the totals in a file, and whether there were any to read.
+func read(path string) (Totals, bool) {
 	var t Totals
 	data, err := os.ReadFile(path)
 	if err != nil || json.Unmarshal(data, &t) != nil {
-		return Totals{}
+		return Totals{}, false
 	}
+	return t, true
+}
+
+// Load reads the totals. If the file is damaged, as one can be by Windows
+// restarting while it was written, the copy kept before the last change is read.
+// With neither, the totals are empty.
+func Load(path string) Totals {
+	if t, ok := read(path); ok {
+		return t
+	}
+	t, _ := read(path + ".bak")
 	return t
 }
 
@@ -56,7 +67,17 @@ func Save(path string, more Totals) error {
 		return err
 	}
 	defer unlock()
-	t := Load(path)
+	t, ok := read(path)
+	if !ok {
+		// Never start again from nothing for want of a readable file: use the copy,
+		// and keep what is damaged aside for whoever wants to look.
+		t, _ = read(path + ".bak")
+		if _, err := os.Stat(path); err == nil {
+			os.Rename(path, path+".damaged")
+		}
+	} else if data, err := os.ReadFile(path); err == nil {
+		os.WriteFile(path+".bak", data, 0o600) // the last good one, before this change
+	}
 	if t.FirstUsed == 0 {
 		t.FirstUsed = created(filepath.Dir(path)).Unix()
 	}
@@ -65,8 +86,22 @@ func Save(path string, more Totals) error {
 	if err != nil {
 		return err
 	}
-	// Written aside and renamed, so that being cut off leaves the old one.
-	if err := os.WriteFile(path+".tmp", data, 0o600); err != nil {
+	// Written aside, made certain to be on the disk, and renamed, so that being
+	// cut off leaves the old one. Without that, a restart can leave the new name
+	// on a file with nothing in it.
+	file, err := os.OpenFile(path+".tmp", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := file.Write(data); err != nil {
+		file.Close()
+		return err
+	}
+	if err := file.Sync(); err != nil {
+		file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
 		return err
 	}
 	return os.Rename(path+".tmp", path)

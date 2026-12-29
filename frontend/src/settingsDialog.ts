@@ -379,6 +379,8 @@ export function settingsDialog(options: {
             choose('Window size', 'windowSize', [['small', 'Small (800 × 600)'], ['normal', 'Normal (1024 × 768)'], ['large', 'Large (1280 × 900)'], ['huge', 'Very large (1600 × 1000)']]);
             toggle('Always on top', 'alwaysOnTop');
             toggle('Minimise to tray', 'minimiseToTray');
+            toggle('Allow one FlexCmd at a time', 'singleInstance');
+            content.append(make('p', 'hint', 'Starting FlexCmd again brings the window already open to the front instead of opening another. This takes effect the next time FlexCmd starts.'));
             toggle('Warn of a pending Windows update', 'warnPendingUpdate');
             toggle('Hold off Windows restart', 'guardRestart');
             content.append(make('p', 'hint', 'When Windows is about to restart, shut down or sign out, FlexCmd stops it and warns you. '

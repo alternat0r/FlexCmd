@@ -32,6 +32,14 @@ type Files struct {
 
 // Run opens the window and returns when it has closed.
 func Run(files Files) error {
+	// One copy at a time, if the setting asks for it. The name is taken either
+	// way, so that a copy started later with the setting on finds this one.
+	if exe, err := os.Executable(); err == nil {
+		free := window.ClaimInstance(exe, isAdmin())
+		if !free && wantsSingleInstance() && window.RestoreOther(exe) {
+			return nil
+		}
+	}
 	// A window of Windows' own stands in until the page can draw its own.
 	window.StartSplash(files.Font)
 	defer window.StopSplash()
@@ -91,7 +99,7 @@ func Run(files Files) error {
 			if exe, err := os.Executable(); err == nil {
 				go setup.RemoveOld(exe)
 			}
-			window.GuardSession(app.guardRestart.Load, app.restartHeld)
+			window.GuardSession(app.guardRestart.Load, app.restartHeld, app.counter.save)
 			window.StartTray(title, files.Font, app.toTray.Load)
 		},
 		OnBeforeClose: app.beforeClose,
@@ -101,4 +109,14 @@ func Run(files Files) error {
 		},
 		Bind: []interface{}{app},
 	})
+}
+
+// wantsSingleInstance reads the setting before there is a window.
+func wantsSingleInstance() bool {
+	path, err := settings.Path()
+	if err != nil {
+		return false
+	}
+	loaded, _ := settings.Load(path)
+	return loaded.SingleInstance
 }

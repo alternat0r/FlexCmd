@@ -60,14 +60,6 @@ export function ImportSettings():Promise<app.Imported>;
 
 export function InExplorer():Promise<boolean>;
 
-export function OnPath():Promise<boolean>;
-
-export function ReadText(arg1:string,arg2:string):Promise<string>;
-
-export function PathSize(arg1:string,arg2:string):Promise<number>;
-
-export function SetOnPath(arg1:boolean):Promise<void>;
-
 export function InstallShell(arg1:string):Promise<string>;
 
 export function InstallUpdate(arg1:string):Promise<boolean>;
@@ -76,7 +68,11 @@ export function LoadLayouts():Promise<string>;
 
 export function LoadSession():Promise<string>;
 
+export function OnPath():Promise<boolean>;
+
 export function OpenPath(arg1:string,arg2:string):Promise<void>;
+
+export function PathSize(arg1:string,arg2:string):Promise<number>;
 
 export function PopoutControl(arg1:number,arg2:string):Promise<void>;
 
@@ -87,6 +83,8 @@ export function PopoutTitle(arg1:number,arg2:string):Promise<void>;
 export function Preferences():Promise<app.Preferences>;
 
 export function Quit(arg1:string):Promise<boolean>;
+
+export function ReadText(arg1:string,arg2:string):Promise<string>;
 
 export function RecordCommand(arg1:number,arg2:app.Command):Promise<void>;
 
@@ -119,6 +117,8 @@ export function SetAutoStart(arg1:boolean):Promise<void>;
 export function SetClosePassword(arg1:string,arg2:string):Promise<void>;
 
 export function SetInExplorer(arg1:boolean):Promise<void>;
+
+export function SetOnPath(arg1:boolean):Promise<void>;
 
 export function Shells():Promise<Array<string>>;
 

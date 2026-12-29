@@ -89,6 +89,9 @@ type Settings struct {
 	AlwaysOnTop bool   `json:"alwaysOnTop"` // keep the window above others
 	// MinimiseToTray hides a minimised window, leaving an icon by the clock.
 	MinimiseToTray bool `json:"minimiseToTray"`
+	// SingleInstance lets only one FlexCmd run: another started brings the first
+	// one's window forward and ends.
+	SingleInstance bool `json:"singleInstance"`
 	// GuardRestart stops Windows restarting, shutting down or signing out while
 	// FlexCmd is open, and says so. Windows then offers to go on regardless.
 	GuardRestart bool `json:"guardRestart"`

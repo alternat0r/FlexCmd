@@ -76,12 +76,15 @@ var tray struct {
 var guard struct {
 	wanted func() bool // whether the setting asks for the restart to be held off
 	held   func()      // tells the page that it was
+	ending func()      // saves what is counted, as the session may end
 }
 
 // GuardSession holds off Windows restarting, shutting down or signing out while
 // wanted says so, and calls held when it has. Windows shows what is in the way
 // and offers to go on regardless, which is the user's choice to make.
-func GuardSession(wanted func() bool, held func()) { guard.wanted, guard.held = wanted, held }
+func GuardSession(wanted func() bool, held, ending func()) {
+	guard.wanted, guard.held, guard.ending = wanted, held, ending
+}
 
 // StartTray watches for the main window, named title, being minimised, and
 // hides it if wanted says so. font is VT323, for the note that says where it went.
@@ -211,6 +214,7 @@ func createTrayWindow() uintptr {
 	tray.bigIcon, _, _ = loadImage.Call(uintptr(instance), 3, 1, large, large, 0)
 	// Sent when Explorer starts again, having forgotten every icon.
 	taskbarCreated, _, _ := registerMessage.Call(uintptr(unsafe.Pointer(windows.StringToUTF16Ptr("TaskbarCreated"))))
+	restore := restoreMessage() // another copy was started, and wants this one's window
 
 	name := windows.StringToUTF16Ptr(trayClass)
 	class := windowClass{
@@ -231,6 +235,11 @@ func createTrayWindow() uintptr {
 				user32.NewProc("PostQuitMessage").Call(0)
 				return 0
 			case queryEndSession:
+				// Windows may go on whatever is answered, and a restart for an update
+				// does not wait. What is counted is put away now.
+				if guard.ending != nil {
+					guard.ending()
+				}
 				if guard.wanted == nil || !guard.wanted() {
 					break
 				}
@@ -242,9 +251,15 @@ func createTrayWindow() uintptr {
 				}
 				return 0 // FALSE: not yet
 			case endSession:
+				if wide != 0 && guard.ending != nil {
+					guard.ending()
+				}
 				if wide == 0 { // called off, by this or by another program
 					blockReasonDestroy.Call(hwnd)
 				}
+				return 0
+			case restore:
+				bringForward()
 				return 0
 			case taskbarCreated:
 				if tray.main != 0 && !addIcon() {
@@ -265,6 +280,7 @@ func createTrayWindow() uintptr {
 	if hwnd != 0 {
 		// Explorer runs as a normal user, and an administrator's window must still hear it.
 		changeMessageFilter.Call(hwnd, taskbarCreated, 1, 0)
+		changeMessageFilter.Call(hwnd, restore, 1, 0)
 		changeMessageFilter.Call(hwnd, trayCallback, 1, 0)
 	}
 	return hwnd
